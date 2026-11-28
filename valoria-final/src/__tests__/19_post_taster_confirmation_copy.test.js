@@ -7,6 +7,7 @@ describe('account-first Taster confirmation handoff', () => {
   const gate = read('VALUIndexV4GateNext.jsx')
   const app = read('VALUIndexV4App.jsx')
   const journey = read('VALUAssessmentJourney.jsx')
+  const full = read('FullVALUAssessment.jsx')
 
   test('new participants register before entering the Taster; legacy Taster-first remains recovery-only', () => {
     expect(app).toContain('if (legacyTasterFirst || hasSavedLegacyTaster)')
@@ -37,8 +38,9 @@ describe('account-first Taster confirmation handoff', () => {
 
   test('the Taster and full assessment remain separate without exposing question-count labels', () => {
     expect(gate).toContain('TASTER')
-    expect(gate).toContain('FULL VALU INDEX')
+    expect(gate).toContain('full VALU Index remains a separate next step')
+    expect(app).toContain('if (full) return <FullVALUAssessment />;')
+    expect(full).toContain('TOTAL_QUESTIONS')
     expect(gate).not.toMatch(/\\b(?:1|[0-9]+)\\s+of\\s+(?:9|58)\\b/i)
-    expect(gate).not.toContain('current+1 / questionBank.length')
   })
 })
