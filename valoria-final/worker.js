@@ -111,6 +111,20 @@ async function serveAssessmentAsset(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // The workers.dev hostname is an implementation endpoint, never a
+    // participant-facing URL. Redirect browser document requests to the
+    // branded assessment hostname while leaving API, asset and preflight
+    // requests untouched.
+    if (
+      url.hostname === "valoria-assessment.riverwayse.workers.dev"
+      && (request.method === "GET" || request.method === "HEAD")
+      && (request.headers.get("accept") || "").includes("text/html")
+    ) {
+      const canonical = new URL(url.pathname + url.search, "https://assessment.valoriainstitute.com");
+      return Response.redirect(canonical.toString(), 308);
+    }
+
     const route = API_HANDLERS.get(url.pathname);
     if (route) {
       try {
