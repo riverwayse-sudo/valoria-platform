@@ -29,14 +29,27 @@ try {
       status = response?.status() ?? null;
       await page.waitForSelector('#root', { state: 'attached', timeout: 15000 });
       await page.waitForTimeout(1200);
-      metrics = await page.evaluate(() => ({
-        viewportWidth: window.innerWidth,
-        documentWidth: document.documentElement.scrollWidth,
-        bodyTextLength: (document.body?.innerText || '').trim().length,
-        fontFamily: getComputedStyle(document.body).fontFamily,
-        rootTextLength: (document.querySelector('#root')?.innerText || '').trim().length,
-        mainLandmarks: document.querySelectorAll('main,[role="main"]').length,
-      }));
+      metrics = await page.evaluate(() => {
+        const visible = element => element.getClientRects().length > 0;
+        const actionButtons = [...document.querySelectorAll(
+          '.valu-assessment-page button:not(.valu-option),.valu-assessment-page [role="button"]:not(.valu-option),.valu-assessment-page a[role="button"]'
+        )].filter(visible).map(element => ({
+          label: (element.innerText || element.getAttribute('aria-label') || '').trim().slice(0, 80),
+          textAlign: getComputedStyle(element).textAlign,
+        }));
+        const answerOptions = [...document.querySelectorAll('.valu-assessment-page .valu-option')]
+          .filter(visible).map(element => getComputedStyle(element).textAlign);
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyTextLength: (document.body?.innerText || '').trim().length,
+          fontFamily: getComputedStyle(document.body).fontFamily,
+          rootTextLength: (document.querySelector('#root')?.innerText || '').trim().length,
+          mainLandmarks: document.querySelectorAll('main,[role="main"]').length,
+          actionButtons,
+          answerOptions,
+        };
+      });
       await page.screenshot({ path: 'artifacts/assessment-design-audit/' + viewport.name + '.png', fullPage: true });
     } catch (error) {
       navigationError = error.message;
@@ -48,6 +61,10 @@ try {
       ...(metrics && metrics.bodyTextLength === 0 ? ['blank assessment document'] : []),
       ...(metrics && metrics.rootTextLength === 0 ? ['blank assessment application root'] : []),
       ...(metrics && !/Raleway/i.test(metrics.fontFamily) ? ['unexpected assessment typeface: ' + metrics.fontFamily] : []),
+      ...(metrics && metrics.actionButtons.some(control => control.textAlign !== 'center')
+        ? ['assessment action button labels are not centred: ' + JSON.stringify(metrics.actionButtons.filter(control => control.textAlign !== 'center'))] : []),
+      ...(metrics && metrics.answerOptions.some(alignment => alignment !== 'left')
+        ? ['assessment answer options must remain left-aligned for scanning'] : []),
       ...pageErrors,
     ];
     const result = { viewport, status, metrics, errors };
