@@ -508,3 +508,19 @@ button.valu-option:disabled { cursor: default; }
     width: 100%;
   }
 }
+
+
+/* Platform-wide action sizing: the account-entry and assessment routes share this root. */
+#root button:not(.valu-option),
+#root [role="button"]:not(.valu-option),
+#root a[role="button],
+#root .vi-button {
+  box-sizing: border-box;
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  padding-block: 10px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
