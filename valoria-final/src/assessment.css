@@ -482,3 +482,29 @@ button.valu-option:disabled { cursor: default; }
   align-items: center !important;
   justify-content: center !important;
 }
+
+
+/* Responsive assessment action sizing; answer options retain their separate 50–52px layout. */
+.valu-assessment-page button:not(.valu-option),
+.valu-assessment-page [role="button"]:not(.valu-option),
+.valu-assessment-page a[role="button"],
+.valu-assessment-page .vi-button {
+  box-sizing: border-box;
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  padding-block: 10px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.valu-assessment-page .valu-assessment-back {
+  min-height: 48px;
+}
+@media (max-width: 640px) {
+  .valu-assessment-page .valu-full-footer > :is(button, a),
+  .valu-assessment-page .valu-assessment-actions > :is(button, a) {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
