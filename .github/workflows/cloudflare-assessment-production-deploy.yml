@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: "Type DEPLOY to authorize the production Worker release after database migrations are verified."
+        description: "Type DEPLOY to authorize the Cloudflare Worker release after production QA. This workflow does not run database migrations."
         required: true
         type: string
 
@@ -72,6 +72,25 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Install pinned Playwright for production UI acceptance
+        run: npm install --no-save --no-package-lock playwright@1.57.0
+
+      - name: Install Chromium for production UI acceptance
+        run: npx playwright install --with-deps chromium
+
+      - name: Audit the live assessment entry at desktop, tablet and mobile
+        run: node scripts/assessment-design-browser-audit.mjs
+        env:
+          PRODUCTION_SITE_URL: "https://valoriainstitute.com"
+
+      - name: Upload production assessment UI audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: valoria-assessment-production-ui-audit
+          path: valoria-final/artifacts/assessment-design-audit/
+          if-no-files-found: ignore
 
       - name: Smoke-test production assessment routes
         shell: bash
