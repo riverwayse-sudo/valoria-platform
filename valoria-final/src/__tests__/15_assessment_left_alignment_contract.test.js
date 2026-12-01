@@ -179,6 +179,9 @@ describe("VALU assessment left-alignment contract", () => {
     expect(css).toMatch(/\.valu-assessment-page \.valu-assessment-back\s*\{[^}]*min-height:\s*48px/s);
     expect(css).toContain(".valu-assessment-page .valu-option");
     expect(css).toContain("min-height: 50px !important");
+    const entry = read("VALUIndexV4GateNext.jsx");
+    expect(entry).toMatch(/input:\{[^}]*minHeight:48/);
+    expect(entry).toMatch(/primary:\{[^}]*minHeight:48/);
   });
 
 });
