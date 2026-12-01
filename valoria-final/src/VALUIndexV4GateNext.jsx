@@ -254,7 +254,7 @@ export default function VALUIndexV4GateNext(){
    if(!data.lead_capture_id)throw new Error('Your registration could not be connected to your VALU journey. Please retry.');
    const answeredCount=Object.keys(answers).length;
    const complete=current===questionBank.length-1&&answeredCount===questionBank.length&&!!submissionKey;
-   setPhase(complete?'break':answeredCount?'session1':'intro');
+   setPhase(complete?'break':'session1');
   }catch(err){
    setError(err?.message||'We could not save your registration. Please retry.');
   }finally{
