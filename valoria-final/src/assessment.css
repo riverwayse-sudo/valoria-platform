@@ -471,3 +471,14 @@ button.valu-option:disabled { cursor: default; }
   .assessment-nav-exit { min-height: 48px; font-size: 8px; }
   .assessment-nav-logo { height: 36px; }
 }
+
+
+/* Action controls are centred; long-form answer choices remain left-aligned for scanning. */
+.valu-assessment-page button:not(.valu-option),
+.valu-assessment-page [role="button"]:not(.valu-option),
+.valu-assessment-page a[role="button"],
+.valu-assessment-page .vi-button {
+  text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
