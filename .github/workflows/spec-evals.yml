@@ -61,6 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -s AGENTS.md
           test -s .specify/memory/constitution.md
           test -s specs/001-assessment-journey-integrity/spec.md
           test -s specs/001-assessment-journey-integrity/plan.md
