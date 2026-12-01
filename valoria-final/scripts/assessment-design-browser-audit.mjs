@@ -86,6 +86,9 @@ try {
     if (finalHost !== expectedHost) errors.push('redirect escaped the expected assessment host: ' + finalUrl);
     if (metrics && metrics.actionButtons.some(control => control.textAlign !== 'center')) errors.push('assessment action button labels are not centred');
     if (metrics && metrics.actionButtons.some(control => control.height < 48 || control.width < 44)) errors.push('assessment action target below 48px height / 44px width: ' + JSON.stringify(metrics.actionButtons.filter(control => control.height < 48 || control.width < 44)));
+    const accountAction = metrics?.actionButtons.find(control => control.label === 'CREATE OR SIGN IN TO YOUR ACCOUNT');
+    if (accountAction && viewport.width > 640 && accountAction.width > 480) errors.push('desktop account-entry action is wider than its compact 480px maximum');
+    if (accountAction && viewport.width <= 640 && accountAction.width < viewport.width - 40) errors.push('mobile account-entry action should use the available content width');
     if (metrics && metrics.actionButtons.some(control => control.labelOverflow)) errors.push('assessment action label overflows its target: ' + JSON.stringify(metrics.actionButtons.filter(control => control.labelOverflow)));
     if (metrics && metrics.answerOptions.some(alignment => alignment !== 'left')) errors.push('assessment answer options must remain left-aligned');
     if (metrics && metrics.formControls.some(control => control.height < 48)) errors.push('assessment form control below 48px: ' + JSON.stringify(metrics.formControls.filter(control => control.height < 48)));
