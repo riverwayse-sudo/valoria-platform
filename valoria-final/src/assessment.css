@@ -487,11 +487,11 @@ button.valu-option:disabled { cursor: default; }
 /* Responsive action sizing across the entire account and assessment platform. */
 #root button:not(.valu-option),
 #root [role="button"]:not(.valu-option),
-#root a[role="button],
+#root a[role="button"],
 #root .vi-button,
 .valu-assessment-page button:not(.valu-option),
 .valu-assessment-page [role="button"]:not(.valu-option),
-.valu-assessment-page a[role="button],
+.valu-assessment-page a[role="button"],
 .valu-assessment-page .vi-button {
   box-sizing: border-box;
   min-height: 48px;
