@@ -8,6 +8,12 @@ on:
     paths:
       - 'valoria-final/**'
       - '.github/workflows/cloudflare-assessment-production-deploy.yml'
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+    paths:
+      - '.github/workflows/cloudflare-assessment-production-deploy.yml'
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -24,7 +30,7 @@ concurrency:
 
 jobs:
   deploy-production:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_production == 'DEPLOY') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-production]')) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_production == 'DEPLOY') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-production]')) || (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true && contains(github.event.pull_request.title, '[deploy-production]')) }}
     name: Test, build, deploy and smoke-test production assessment Worker
     runs-on: ubuntu-latest
     environment: production
@@ -34,6 +40,8 @@ jobs:
     steps:
       - name: Check out the approved release
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
