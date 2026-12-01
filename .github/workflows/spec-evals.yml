@@ -1,0 +1,75 @@
+name: Valoria platform specification and quality evaluations
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "valoria-final/api/**"
+      - "valoria-final/lib/**"
+      - "valoria-final/src/**"
+      - "valoria-final/worker-tests/**"
+      - "valoria-final/scripts/**"
+      - "valoria-final/package.json"
+      - "valoria-final/package-lock.json"
+      - "specs/**"
+      - "evals/**"
+      - ".specify/**"
+      - ".github/workflows/spec-evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: valoria-platform-spec-evals-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deterministic-quality:
+    name: Deterministic journey and Worker quality gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: valoria-final
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: valoria-final/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run platform unit tests
+        run: npm test -- --runInBand
+      - name: Run Cloudflare Worker routing and response contract
+        run: node --test ./worker-tests/cloudflare-worker.node.mjs
+      - name: Build platform application
+        run: npm run build
+        env:
+          CI: true
+      - name: Bundle Worker without deployment
+        run: npx --yes wrangler@4.156.0 deploy --dry-run --config wrangler.jsonc --outdir .wrangler-dry-run
+
+  evaluation-contract:
+    name: Verify lifecycle specification and eval traceability
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required governance artefacts and safety invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .specify/memory/constitution.md
+          test -s specs/001-assessment-journey-integrity/spec.md
+          test -s specs/001-assessment-journey-integrity/plan.md
+          test -s specs/001-assessment-journey-integrity/tasks.md
+          test -s evals/README.md
+          test -s evals/requirements-traceability.md
+          test -s evals/scenario-matrix.md
+          grep -q "9-question Taster" .specify/memory/constitution.md
+          grep -q "58-question full assessment" .specify/memory/constitution.md
+          grep -q "PRIME points" .specify/memory/constitution.md
+          grep -q "SCORE-01" evals/scenario-matrix.md
+          echo "PASS: platform invariants, spec, tasks and evaluation traceability are present."
