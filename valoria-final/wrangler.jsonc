@@ -19,8 +19,8 @@
   },
   "observability": {
     "enabled": true,
-    "headSamplingRate": 0.1,
-    "redactQueryString": true,
+    "head_sampling_rate": 0.1,
+    "redact_query_string": true,
     "traces": {
       "enabled": false
     }
