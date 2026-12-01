@@ -2,9 +2,11 @@ import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
-const base = process.env.PRODUCTION_SITE_URL || 'https://valoriainstitute.com';
+const base = process.env.STAGING_ASSESSMENT_URL || process.env.PRODUCTION_SITE_URL || 'https://valoriainstitute.com';
 const viewports = [
   { name: 'desktop', width: 1440, height: 960 },
+  { name: 'laptop-1366', width: 1366, height: 768 },
+  { name: 'laptop-1280', width: 1280, height: 800 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 390, height: 844 },
 ];
@@ -34,11 +36,18 @@ try {
       metrics = await page.evaluate(() => {
         const visible = element => element.getClientRects().length > 0;
         const actionButtons = [...document.querySelectorAll(
-          '.valu-assessment-page button:not(.valu-option),.valu-assessment-page [role="button"]:not(.valu-option),.valu-assessment-page a[role="button"]'
-        )].filter(visible).map(element => ({
-          label: (element.innerText || element.getAttribute('aria-label') || '').trim().slice(0, 80),
-          textAlign: getComputedStyle(element).textAlign,
-        }));
+          '#root button:not(.valu-option),#root [role="button"]:not(.valu-option),#root a[role="button],#root .vi-button'
+        )].filter(visible).map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            label: (element.innerText || element.getAttribute('aria-label') || '').trim().slice(0, 80),
+            textAlign: style.textAlign,
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            labelOverflow: element.scrollWidth > element.clientWidth + 2 || element.scrollHeight > element.clientHeight + 2,
+          };
+        });
         const answerOptions = [...document.querySelectorAll('.valu-assessment-page .valu-option')]
           .filter(visible).map(element => getComputedStyle(element).textAlign);
         return {
@@ -68,8 +77,10 @@ try {
     const finalUrl = page.url();
     const expectedHost = new URL(base).hostname;
     const finalHost = (() => { try { return new URL(finalUrl).hostname; } catch { return ''; } })();
-    if (finalHost !== expectedHost) errors.push('redirect escaped canonical production host: ' + finalUrl);
+    if (finalHost !== expectedHost) errors.push('redirect escaped the expected assessment host: ' + finalUrl);
     if (metrics && metrics.actionButtons.some(control => control.textAlign !== 'center')) errors.push('assessment action button labels are not centred');
+    if (metrics && metrics.actionButtons.some(control => control.height < 48 || control.width < 44)) errors.push('assessment action target below 48px height / 44px width: ' + JSON.stringify(metrics.actionButtons.filter(control => control.height < 48 || control.width < 44)));
+    if (metrics && metrics.actionButtons.some(control => control.labelOverflow)) errors.push('assessment action label overflows its target: ' + JSON.stringify(metrics.actionButtons.filter(control => control.labelOverflow)));
     if (metrics && metrics.answerOptions.some(alignment => alignment !== 'left')) errors.push('assessment answer options must remain left-aligned');
     const result = { viewport, status, finalUrl, metrics, errors };
     results.push(result);
@@ -82,7 +93,7 @@ try {
 
 await fs.writeFile('artifacts/assessment-design-audit/report.json', JSON.stringify({
   generatedAt: new Date().toISOString(),
-  environment: 'Cloudflare production read-only',
+  environment: base.includes('staging') ? 'Cloudflare staging read-only' : 'Cloudflare production read-only',
   base,
   results,
   failures,
