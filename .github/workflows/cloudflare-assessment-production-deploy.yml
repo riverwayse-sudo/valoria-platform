@@ -96,7 +96,7 @@ jobs:
           # This is a Vite SPA. curl sees the static shell, not text rendered
           # later by React hydration; validate the shell and its real built assets
           # instead of grepping for client-rendered headings and buttons.
-          for route in "/valu/assessment"; do
+          for route in "/valu/assessment/"; do
             slug="$(printf '%s' "$route" | tr '/.' '__')"
             html="/tmp/valu-production-entry-${slug}.html"
             curl -fsSL --retry 4 --retry-all-errors --max-time 25 "$base$route" -o "$html"
