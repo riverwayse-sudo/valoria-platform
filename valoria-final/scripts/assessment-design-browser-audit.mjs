@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
-import AxeBuilder from '@axe-core/playwright';
 
 const base = process.env.ASSESSMENT_AUDIT_ORIGIN || process.env.PRODUCTION_SITE_URL || 'https://valoriainstitute.com';
 const viewports = [
