@@ -361,6 +361,13 @@ async function baseHandler(req) {
       return json({ error: "This saved progress session does not match the verified VALU handoff." }, 403);
     }
   }
+  // A completed assessment is terminal. Delayed autosaves from an already
+  // open browser tab must never downgrade it to in_progress. Explicit complete
+  // retries remain idempotent and may refresh the completion checkpoint.
+  if (existing?.status === "completed" && action !== "complete") {
+    return json({ ok: true, resume_token: existing.resume_token, status: "completed", alreadyCompleted: true });
+  }
+
   const payload = {
     session_id: sessionId,
     identity_hash: identityHash,
