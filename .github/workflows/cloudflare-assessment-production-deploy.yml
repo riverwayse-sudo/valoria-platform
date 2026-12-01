@@ -111,7 +111,7 @@ jobs:
           done
 
       - name: Install pinned Playwright for production UI acceptance
-        run: npm install --no-save --no-package-lock playwright@1.57.0
+        run: npm install --no-save --no-package-lock playwright@1.57.0 @axe-core/playwright@4.10.2
 
       - name: Install Chromium for production UI acceptance
         run: npx playwright install --with-deps chromium
