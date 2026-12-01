@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   if (!taster?.user_id) return json(res, 409, { error: 'The teaser is not linked to a Valoria account yet.' });
   if (taster.user_id !== handoff.sub) return json(res, 403, { error: 'This secure assessment handoff does not belong to the linked account.' });
 
-  const assessmentParams = new URLSearchParams({ taster_id: `eq.${tasterId}`, select: 'id,user_id,taster_id,email,name,role,total_score,completed_at,identity_hash', limit: '1' });
+  const assessmentParams = new URLSearchParams({ taster_id: `eq.${tasterId}`, select: 'id,user_id,taster_id,email,name,role,total_score,completed_at,expires_at,identity_hash', limit: '1' });
   const assessmentRes = await fetch(`${SUPABASE_URL}/rest/v1/valu_assessments?${assessmentParams}`, { headers });
   if (!assessmentRes.ok) return json(res, 502, { error: 'Could not find the completed assessment.' });
   const assessment = (await assessmentRes.json())?.[0];
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   const profileRes = await fetch(`${SUPABASE_URL}/rest/v1/professional_profiles?${profileParams}`, {
     method:'PATCH',
     headers:{...headers,Prefer:'return=minimal'},
-    body:JSON.stringify({ assessment_completed_at:completedAt, valu_index:assessment.total_score }),
+    body:JSON.stringify({ assessment_completed_at:completedAt, assessment_expires_at:assessment.expires_at, valu_index:assessment.total_score }),
   });
   if (!profileRes.ok) return json(res, 502, { error: 'The score is linked but profile assessment state could not be refreshed.' });
 
@@ -95,5 +95,5 @@ export default async function handler(req, res) {
   });
   if (!journeyRes.ok) return json(res, 502, { error: 'The score is linked but the professional journey state could not be refreshed.' });
 
-  return json(res, 200, { ok:true, total_score:assessment.total_score, assessment_completed_at:completedAt });
+  return json(res, 200, { ok:true, total_score:assessment.total_score, assessment_completed_at:completedAt, assessment_expires_at:assessment.expires_at });
 }
