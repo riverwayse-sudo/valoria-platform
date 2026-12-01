@@ -6,6 +6,7 @@ describe('Cloudflare assessment production release contract', () => {
     const workflowPath = path.join(__dirname, '../../../.github/workflows/cloudflare-assessment-production-deploy.yml')
     const workflow = fs.readFileSync(workflowPath, 'utf8')
     expect(workflow).toContain('wrangler@4.156.0 deploy --config wrangler.jsonc --keep-vars')
+    expect(workflow).toContain('@axe-core/playwright@4.10.2')
     expect(workflow).not.toMatch(/vercel deploy/i)
     const configPath = path.join(__dirname, '../../wrangler.jsonc')
     const config = fs.readFileSync(configPath, 'utf8')
