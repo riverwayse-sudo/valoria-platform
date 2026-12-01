@@ -19,8 +19,11 @@
   },
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 0.1,
-    "redact_query_string": true
+    "headSamplingRate": 0.1,
+    "redactQueryString": true,
+    "traces": {
+      "enabled": false
+    }
   },
   "previews": {
     "vars": {
