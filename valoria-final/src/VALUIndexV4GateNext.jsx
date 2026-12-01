@@ -318,7 +318,7 @@ export default function VALUIndexV4GateNext(){
    <h1 className="valu-results-title" style={S.h1}>Your account comes <em>first.</em></h1>
    <p className="valu-results-intro" style={S.resultsIntro}>Create your Valoria account to begin the Taster. Email confirmation follows Taster completion; the full VALU Index remains a separate next step.</p>
    {error&&<p role="alert" style={S.error}>{error}</p>}
-   <button type="button" onClick={()=>window.location.assign((SITE_BASE||'')+'/valu/register/?journey=valu_taster')} style={S.primary}>CREATE OR SIGN IN TO YOUR ACCOUNT</button>
+   <button type="button" className="valu-account-entry-primary" onClick={()=>window.location.assign((SITE_BASE||'')+'/valu/register/?journey=valu_taster')} style={{...S.primary,width:'fit-content',minWidth:280,maxWidth:'100%'}}>CREATE OR SIGN IN TO YOUR ACCOUNT</button>
   </section>
  </Shell>;
 
