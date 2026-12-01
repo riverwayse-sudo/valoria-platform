@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
-const base = process.env.STAGING_ASSESSMENT_URL || process.env.PRODUCTION_SITE_URL || 'https://valoriainstitute.com';
+const base = process.env.ASSESSMENT_AUDIT_ORIGIN || process.env.PRODUCTION_SITE_URL || 'https://valoriainstitute.com';
 const viewports = [
   { name: 'desktop', width: 1440, height: 960 },
   { name: 'laptop-1366', width: 1366, height: 768 },
