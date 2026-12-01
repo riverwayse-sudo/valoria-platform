@@ -164,4 +164,13 @@ describe("VALU assessment left-alignment contract", () => {
     expect(tokens).toContain("--vi-control-height: 48px;");
   });
 
+
+  test("assessment action buttons are centred while answer options retain readable left alignment", () => {
+    const css = read("assessment.css");
+    expect(css).toMatch(/\.valu-assessment-page button:not\(\.valu-option\)[\s\S]*?text-align:\s*center\s*!important/);
+    expect(css).toMatch(/\.valu-assessment-page button:not\(\.valu-option\)[\s\S]*?justify-content:\s*center\s*!important/);
+    expect(css).toContain(".valu-assessment-page *");
+    expect(css).toContain("text-align: left !important;");
+  });
+
 });
