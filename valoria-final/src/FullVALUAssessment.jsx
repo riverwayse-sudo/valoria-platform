@@ -521,25 +521,32 @@ export default function FullVALUAssessment() {
       const linkData = await linkRes.json().catch(() => ({}));
       if (!linkRes.ok) throw new Error(linkData.error || 'The score was saved but could not be attached to your profile.');
 
-      try {
-        setReportStatus('Preparing your VALU report…');
-        const reportRes = await fetch(API_BASE + '/api/generate-and-send-report', {
-          method:'POST',
-          headers:{'Content-Type':'application/json','Idempotency-Key':`full-valu-${scoreData.identity_hash}`},
-          body:JSON.stringify({identity_hash:scoreData.identity_hash,report_token:scoreData.report_token}),
-        });
-        const reportData = await reportRes.json().catch(()=>({}));
-        if (reportRes.ok && reportData.ready) setReportStatus('Your VALU report is ready. You can view it from your Valoria journey.');
-        else if (reportRes.ok && (reportData.sent || reportData.alreadySent)) setReportStatus('Your VALU report is ready and has been sent to your email.');
-        else setReportStatus('Your VALU Index is complete. Your report is being prepared and will follow automatically.');
-      } catch {
-        setReportStatus('Your VALU Index is complete. Your report is being prepared and will follow automatically.');
-      }
-
+      // Completion is authoritative once scoring, progress finalisation and
+      // profile linking have succeeded. Render the result immediately; report
+      // generation is a secondary operation and must not hold the participant
+      // on a saving screen while an AI/email provider responds.
       try { window.localStorage.setItem(resumeKey, JSON.stringify({ completed:true, completedAt:new Date().toISOString() })); } catch {}
       try { window.sessionStorage.removeItem('valu-handoff-session'); } catch {}
       window.gtag?.("event", "valu_index_complete", { assessment_type: "full" });
+      setReportStatus('Your VALU Index is complete. Your report is being prepared and will follow automatically.');
       setResult(scoreData.results);
+
+      void (async () => {
+        try {
+          const reportRes = await fetch(API_BASE + '/api/generate-and-send-report', {
+            method:'POST',
+            headers:{'Content-Type':'application/json','Idempotency-Key':`full-valu-${scoreData.identity_hash}`},
+            body:JSON.stringify({identity_hash:scoreData.identity_hash,report_token:scoreData.report_token}),
+          });
+          const reportData = await reportRes.json().catch(()=>({}));
+          if (!mountedRef.current) return;
+          if (reportRes.ok && reportData.reportReady) setReportStatus('Your VALU report is ready. You can view it from your Valoria journey.');
+          else if (reportRes.ok && (reportData.sent || reportData.alreadySent)) setReportStatus('Your VALU report is ready and has been sent to your email.');
+          else setReportStatus('Your VALU Index is complete. Your report is being prepared and will follow automatically.');
+        } catch {
+          if (mountedRef.current) setReportStatus('Your VALU Index is complete. Your report is being prepared and will follow automatically.');
+        }
+      })();
     } catch (err) {
       completionStartedRef.current = false;
       if (String(err?.message || '').toLowerCase().includes('handoff')) {
