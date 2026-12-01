@@ -47,6 +47,12 @@ try {
             labelOverflow: element.scrollWidth > element.clientWidth + 2 || element.scrollHeight > element.clientHeight + 2,
           };
         });
+        const formControls = [...document.querySelectorAll(
+          '#root input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),#root select'
+        )].filter(visible).map(element => ({
+          label: (element.getAttribute('aria-label') || element.getAttribute('placeholder') || '').trim().slice(0, 80),
+          height: Math.round(element.getBoundingClientRect().height),
+        }));
         const answerOptions = [...document.querySelectorAll('.valu-assessment-page .valu-option')]
           .filter(visible).map(element => getComputedStyle(element).textAlign);
         return {
@@ -57,6 +63,7 @@ try {
           rootTextLength: (document.querySelector('#root')?.innerText || '').trim().length,
           mainLandmarks: document.querySelectorAll('main,[role="main"]').length,
           actionButtons,
+          formControls,
           answerOptions,
         };
       });
@@ -81,6 +88,7 @@ try {
     if (metrics && metrics.actionButtons.some(control => control.height < 48 || control.width < 44)) errors.push('assessment action target below 48px height / 44px width: ' + JSON.stringify(metrics.actionButtons.filter(control => control.height < 48 || control.width < 44)));
     if (metrics && metrics.actionButtons.some(control => control.labelOverflow)) errors.push('assessment action label overflows its target: ' + JSON.stringify(metrics.actionButtons.filter(control => control.labelOverflow)));
     if (metrics && metrics.answerOptions.some(alignment => alignment !== 'left')) errors.push('assessment answer options must remain left-aligned');
+    if (metrics && metrics.formControls.some(control => control.height < 48)) errors.push('assessment form control below 48px: ' + JSON.stringify(metrics.formControls.filter(control => control.height < 48)));
     const result = { viewport, status, finalUrl, metrics, errors };
     results.push(result);
     if (errors.length) failures.push(result);
