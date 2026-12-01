@@ -512,3 +512,12 @@ button.valu-option:disabled { cursor: default; }
     width: 100%;
   }
 }
+
+
+/* Form controls follow the same accessible minimum as primary actions. */
+#root input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+#root select {
+  box-sizing: border-box;
+  min-height: 48px;
+  max-width: 100%;
+}
