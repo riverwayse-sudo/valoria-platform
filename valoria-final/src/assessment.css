@@ -521,3 +521,15 @@ button.valu-option:disabled { cursor: default; }
   min-height: 48px;
   max-width: 100%;
 }
+
+
+#root .valu-account-entry-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  #root .valu-account-entry-primary {
+    width: 100% !important;
+  }
+}
