@@ -513,7 +513,7 @@ button.valu-option:disabled { cursor: default; }
 /* Platform-wide action sizing: the account-entry and assessment routes share this root. */
 #root button:not(.valu-option),
 #root [role="button"]:not(.valu-option),
-#root a[role="button],
+#root a[role="button"],
 #root .vi-button {
   box-sizing: border-box;
   min-height: 48px;
