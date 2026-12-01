@@ -36,7 +36,7 @@ try {
       metrics = await page.evaluate(() => {
         const visible = element => element.getClientRects().length > 0;
         const actionButtons = [...document.querySelectorAll(
-          '#root button:not(.valu-option),#root [role="button"]:not(.valu-option),#root a[role="button],#root .vi-button'
+          '#root button:not(.valu-option),#root [role="button"]:not(.valu-option),#root a[role="button"],#root .vi-button'
         )].filter(visible).map(element => {
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
