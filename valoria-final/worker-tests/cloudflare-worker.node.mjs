@@ -22,6 +22,26 @@ function makeEnv() {
   };
 }
 
+test("workers.dev browser links redirect to the branded assessment hostname", async () => {
+  const env = makeEnv();
+  const response = await worker.fetch(new Request(
+    "https://valoria-assessment.riverwayse.workers.dev/?full=1",
+    { headers: { Accept: "text/html" } },
+  ), env);
+  assert.equal(response.status, 308);
+  assert.equal(response.headers.get("location"), "https://assessment.valoriainstitute.com/?full=1");
+  assert.deepEqual(env.seen, []);
+});
+
+test("workers.dev API requests are not redirected", async () => {
+  const env = makeEnv();
+  const response = await worker.fetch(new Request(
+    "https://valoria-assessment.riverwayse.workers.dev/api/assessment-progress",
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+  ), env);
+  assert.notEqual(response.status, 308);
+});
+
 test("assessment shell URL resolves to the Vite index document", async () => {
   const env = makeEnv();
   const response = await worker.fetch(new Request("https://assessment.example/valu/assessment/"), env);
