@@ -1,5 +1,6 @@
 name: Deploy Valoria assessment Worker to Cloudflare production
-# Owner-authorized release gate: [deploy-production] on main triggers this Cloudflare-only workflow.
+# Owner-authorized release gate: [deploy-production] on main or a tagged merged PR triggers this Cloudflare-only workflow.
+# Production release commit: assessment UI/UX alignment and accessible account-first entry.
 
 on:
   push:
