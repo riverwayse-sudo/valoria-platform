@@ -4,6 +4,8 @@ import { chromium } from 'playwright';
 const base = process.env.STAGING_ASSESSMENT_URL || 'https://assessment-staging.valoriainstitute.com';
 const viewports = [
   { name: 'desktop', width: 1440, height: 960 },
+  { name: 'laptop-1366', width: 1366, height: 768 },
+  { name: 'laptop-1280', width: 1280, height: 800 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 390, height: 844 },
 ];
@@ -33,10 +35,17 @@ try {
         const visible = element => element.getClientRects().length > 0;
         const actionButtons = [...document.querySelectorAll(
           '.valu-assessment-page button:not(.valu-option),.valu-assessment-page [role="button"]:not(.valu-option),.valu-assessment-page a[role="button"]'
-        )].filter(visible).map(element => ({
-          label: (element.innerText || element.getAttribute('aria-label') || '').trim().slice(0, 80),
-          textAlign: getComputedStyle(element).textAlign,
-        }));
+        )].filter(visible).map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            label: (element.innerText || element.getAttribute('aria-label') || '').trim().slice(0, 80),
+            textAlign: style.textAlign,
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            labelOverflow: element.scrollWidth > element.clientWidth + 2 || element.scrollHeight > element.clientHeight + 2,
+          };
+        });
         const answerOptions = [...document.querySelectorAll('.valu-assessment-page .valu-option')]
           .filter(visible).map(element => getComputedStyle(element).textAlign);
         return {
@@ -63,6 +72,10 @@ try {
       ...(metrics && !/Raleway/i.test(metrics.fontFamily) ? ['unexpected assessment typeface: ' + metrics.fontFamily] : []),
       ...(metrics && metrics.actionButtons.some(control => control.textAlign !== 'center')
         ? ['assessment action button labels are not centred: ' + JSON.stringify(metrics.actionButtons.filter(control => control.textAlign !== 'center'))] : []),
+      ...(metrics && metrics.actionButtons.some(control => control.height < 48 || control.width < 44)
+        ? ['assessment action target below responsive 48px height / 44px width: ' + JSON.stringify(metrics.actionButtons.filter(control => control.height < 48 || control.width < 44))] : []),
+      ...(metrics && metrics.actionButtons.some(control => control.labelOverflow)
+        ? ['assessment action label overflows its target: ' + JSON.stringify(metrics.actionButtons.filter(control => control.labelOverflow))] : []),
       ...(metrics && metrics.answerOptions.some(alignment => alignment !== 'left')
         ? ['assessment answer options must remain left-aligned for scanning'] : []),
       ...pageErrors,
