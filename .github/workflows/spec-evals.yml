@@ -74,3 +74,29 @@ jobs:
           grep -q "PRIME points" .specify/memory/constitution.md
           grep -q "SCORE-01" evals/scenario-matrix.md
           echo "PASS: platform invariants, spec, tasks and evaluation traceability are present."
+
+  scenario-evaluations:
+    name: Assessment lifecycle scenario evaluations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: valoria-final
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: valoria-final/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run traceable assessment evaluations
+        run: npm run evals:run
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: valoria-platform-evaluations-${{ github.run_id }}
+          path: valoria-final/artifacts/evals/platform-evals.json
+          if-no-files-found: error
