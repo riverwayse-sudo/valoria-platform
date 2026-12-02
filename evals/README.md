@@ -4,11 +4,11 @@ Application root: `valoria-final/`
 
 This evaluation suite formalizes and connects the checks already present in the repository. It does not replace the current Jest, Worker, staging E2E or Playwright audits.
 
-## Deterministic local/CI gates
+## Deterministic scenario evaluations
 
 Run `npm run evals:run` from `valoria-final/` to execute the traceable account, Taster separation, resume, scoring, marketplace, security and Worker contract scenarios individually. The runner writes `valoria-final/artifacts/evals/platform-evals.json`; CI uploads it. The runner does not use production identities or write production data.
 
-## Deterministic local/CI gates
+## Full deterministic local/CI gates
 
 From `valoria-final/`:
 
