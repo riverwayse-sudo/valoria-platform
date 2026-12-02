@@ -4,7 +4,7 @@ Before modifying application code:
 1. Read `.specify/memory/constitution.md`.
 2. Read the active feature specification, plan, tasks and evaluation matrix under `specs/` and `evals/`.
 3. If a task has no specification, create one before implementation. Record current behaviour, acceptance criteria and non-goals.
-4. Follow the Spec Kit sequence: Specify → Clarify → Plan → Tasks → Analyze → Implement → Converge. Use the installed `/speckit-*` commands when the repository's agent integration provides them; otherwise follow the equivalent artefacts in `specs/` manually.
+4. Follow the Spec Kit sequence: Specify → Clarify → Plan → Tasks → Analyze → Implement → Converge. Use the repository-managed Codex skills `$speckit-constitution`, `$speckit-specify`, `$speckit-clarify`, `$speckit-plan`, `$speckit-tasks`, `$speckit-analyze` and `$speckit-implement` when available. For other agents, follow the same workflow using `.specify/templates/` and the active artefacts in `specs/`. Do not claim the upstream `specify` CLI is installed unless `specify --version` and `specify check` pass.
 5. Update scenario status and traceability only after executable tests and evidence exist.
 
 ## Platform-specific invariants
