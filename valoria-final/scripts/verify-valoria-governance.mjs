@@ -73,10 +73,7 @@ if (peerRef && currentRepo) {
     ? "riverwayse-sudo/valoria-platform"
     : "riverwayse-sudo/valoria-site";
   const sharedFiles = [
-    "VALORIA_UNIFIED_GOVERNANCE.md",
-    "VALORIA_REQUIREMENTS_REGISTER.md",
-    "PLATFORM_INVARIANTS.md",
-    "PRODUCTION_RELEASE_POLICY.md",
+    "CROSS_REPOSITORY_INVARIANTS.md",
   ];
   for (const file of sharedFiles) {
     const url = `https://raw.githubusercontent.com/${peerRepo}/${encodeURI(peerRef)}/docs/engineering/${file}`;
