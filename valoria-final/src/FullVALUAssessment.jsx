@@ -277,6 +277,16 @@ export default function FullVALUAssessment() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'Could not restore your saved VALU progress.');
       if (cancelled) return;
       const saved = data.progress;
+      if (data.completed_assessment) {
+        const completed = data.completed_assessment;
+        setResult({
+          valuIndex: completed.total_score,
+          total_score: completed.total_score,
+          designation: completed.designation,
+          desig: { name: completed.designation || "VALU Index" },
+        });
+        setReportStatus("Your VALU Index is already complete. Your official result remains attached to your Valoria profile.");
+      }
       if (saved && !isValidExperience(identity.experience) && isValidExperience(saved.experience)) {
         setIdentity(previous => ({ ...previous, experience:saved.experience }));
       }
@@ -290,9 +300,10 @@ export default function FullVALUAssessment() {
         // question even if a stale checkpoint pointer lags behind a saved answer.
         const nextPlace = nextPlaceToAnswer(restoredAnswers, 1);
         setCurrent(nextPlace ? nextPlace - 1 : ASSESSMENT_ORDER.length - 1);
-      } else {
+      } else if (!data.completed_assessment) {
         // The taster is a separate record. Start the independent full
-        // assessment at Question 1 with a fresh answer map.
+        // assessment at Question 1 only when no completed full assessment
+        // exists for this account and snapshot.
         setAnswers({});
         setCurrent(0);
       }
