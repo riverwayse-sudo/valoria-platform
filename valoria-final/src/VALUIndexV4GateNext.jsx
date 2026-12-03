@@ -318,7 +318,7 @@ export default function VALUIndexV4GateNext(){
    <h1 className="valu-results-title" style={S.h1}>Your account comes <em>first.</em></h1>
    <p className="valu-results-intro" style={S.resultsIntro}>Create your Valoria account to begin the Taster. Email confirmation follows Taster completion; the full VALU Index remains a separate next step.</p>
    {error&&<p role="alert" style={S.error}>{error}</p>}
-   <button type="button" onClick={()=>window.location.assign((SITE_BASE||'')+'/valu/register/?journey=valu_taster')} style={S.primary}>CREATE OR SIGN IN TO YOUR ACCOUNT</button>
+   <button type="button" className="valu-account-entry-primary" onClick={()=>window.location.assign((SITE_BASE||'')+'/valu/register/?journey=valu_taster')} style={{...S.primary,width:'fit-content',minWidth:280,maxWidth:'100%'}}>CREATE OR SIGN IN TO YOUR ACCOUNT</button>
   </section>
  </Shell>;
 
@@ -463,8 +463,8 @@ const S={
  formIntro:{fontSize:11,lineHeight:1.45,color:'rgba(250,250,247,.52)',margin:'12px 0 16px',maxWidth:420},
  grid:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12},
  label:{display:'grid',gap:6,fontSize:7.5,fontWeight:800,letterSpacing:'.14em',color:'rgba(250,250,247,.62)',marginBottom:11},
- input:{width:'100%',boxSizing:'border-box',padding:'10px 12px',background:'#23233A',border:'1px solid rgba(212,201,168,.2)',borderRadius:7,color:PARCH,fontSize:12.5,fontFamily:'inherit',outline:'none',minHeight:40},
- primary:{width:'100%',padding:'13px 18px',border:0,borderRadius:7,background:GOLD,color:DARK,fontWeight:900,letterSpacing:'.1em',fontSize:9.5,cursor:'pointer',fontFamily:'inherit',marginTop:3,minHeight:44},
+ input:{width:'100%',boxSizing:'border-box',padding:'10px 12px',background:'#23233A',border:'1px solid rgba(212,201,168,.2)',borderRadius:7,color:PARCH,fontSize:12.5,fontFamily:'inherit',outline:'none',minHeight:48},
+ primary:{width:'100%',padding:'13px 18px',border:0,borderRadius:7,background:GOLD,color:DARK,fontWeight:900,letterSpacing:'.1em',fontSize:9.5,cursor:'pointer',fontFamily:'inherit',marginTop:3,minHeight:48},
  saveNote:{display:'flex',justifyContent:'center',gap:7,alignItems:'center',fontSize:9.5,color:'rgba(250,250,247,.42)',marginTop:13},
  resultsHeader:{maxWidth:790,margin:'0 auto',width:'100%'},
  resultsEyebrow:{display:'flex',alignItems:'center',gap:9,fontSize:9,fontWeight:800,letterSpacing:'.13em',color:BRASS,flexWrap:'wrap'},

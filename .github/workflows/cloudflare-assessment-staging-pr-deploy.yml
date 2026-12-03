@@ -175,10 +175,10 @@ jobs:
           STAGING_ASSESSMENT_URL: https://assessment-staging.valoriainstitute.com
           STAGING_SITE_URL: https://staging.valoriainstitute.com
 
-      - name: Audit assessment design at desktop, tablet and mobile
+      - name: Audit assessment design at five responsive viewport classes
         run: node ./scripts/assessment-design-browser-audit.mjs
         env:
-          STAGING_ASSESSMENT_URL: https://assessment-staging.valoriainstitute.com
+          ASSESSMENT_AUDIT_ORIGIN: https://assessment-staging.valoriainstitute.com
 
       - name: Upload assessment design audit evidence
         if: always()

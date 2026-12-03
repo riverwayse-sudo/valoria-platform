@@ -173,4 +173,18 @@ describe("VALU assessment left-alignment contract", () => {
     expect(css).toContain("text-align: left !important;");
   });
 
+  test("account and assessment action targets retain 48px minimum dimensions while answer options stay separate", () => {
+    const css = read("assessment.css");
+    expect(css).toMatch(/#root button:not\(\.valu-option\)[\s\S]*?min-height:\s*48px/);
+    expect(css).toMatch(/\.valu-assessment-page \.valu-assessment-back\s*\{[^}]*min-height:\s*48px/s);
+    expect(css).toContain(".valu-assessment-page .valu-option");
+    expect(css).toContain("min-height: 50px !important");
+    const entry = read("VALUIndexV4GateNext.jsx");
+    expect(entry).toMatch(/input:\{[^}]*minHeight:48/);
+    expect(entry).toMatch(/primary:\{[^}]*minHeight:48/);
+    expect(entry).toContain('className="valu-account-entry-primary"');
+    expect(entry).toContain("width:'fit-content'");
+    expect(css).toMatch(/#root \.valu-account-entry-primary[\s\S]*?width:\s*100%\s*!important/);
+  });
+
 });
