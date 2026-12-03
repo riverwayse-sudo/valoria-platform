@@ -71,7 +71,7 @@ async function resolveTasterIdentity(tasterId) {
 async function getProgressBySession(sessionId) {
   const params = new URLSearchParams({
     session_id: `eq.${sessionId}`,
-    select: "id,session_id,resume_token,taster_id,user_id,identity_hash,name,role,experience,email,current_question,total_questions,answers,timings,session_seed,status,last_activity_at",
+    select: "id,session_id,resume_token,taster_id,user_id,identity_hash,name,role,experience,email,current_question,total_questions,answers,timings,session_seed,status,last_activity_at,completed_at,abandoned_at",
     limit: "1",
   });
   const res = await supabase(`valu_assessment_progress?${params}`);
@@ -166,12 +166,15 @@ async function runReminderSweep(req) {
   if (!CRON_SECRET || auth !== `Bearer ${CRON_SECRET}`) return json({ error: "Unauthorized" }, 401);
 
   const now = Date.now();
-  const rowsRes = await supabase("valu_assessment_progress?status=in.(in_progress,abandoned)&email=not.is.null&select=*&limit=100");
+  const rowsRes = await supabase("valu_assessment_progress?status=in.(in_progress,abandoned)&completed_at=is.null&email=not.is.null&select=*&limit=100");
   if (!rowsRes.ok) return json({ error: "Could not load assessment progress." }, 502);
   const rows = await rowsRes.json();
 
   const results = [];
   for (const row of rows) {
+    // Completion timestamp is authoritative. A stale/incorrect status must
+    // never trigger reminders or rewrite a completed assessment as abandoned.
+    if (row.completed_at) continue;
     const ageHours = (now - new Date(row.last_activity_at).getTime()) / 3600000;
     let reminderNumber = 0;
     if (ageHours >= 72 && (row.reminder_count || 0) < 2) reminderNumber = 2;
@@ -193,7 +196,7 @@ async function runReminderSweep(req) {
       }
       const send = await sendReminder({ ...row, email: identity.email }, reminderNumber);
       if (send.sent) {
-        const patch = await supabase(`valu_assessment_progress?id=eq.${row.id}`, {
+        const patch = await supabase(`valu_assessment_progress?id=eq.${row.id}&completed_at=is.null&status=in.(in_progress,abandoned)`, {
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify({ reminder_count: reminderNumber, last_reminder_at: new Date().toISOString(), status: "abandoned", abandoned_at: new Date().toISOString() }),
@@ -204,7 +207,7 @@ async function runReminderSweep(req) {
         results.push({ id: row.id, reminderNumber, sent: false, reason: send.reason || send.status });
       }
     } else if (ageHours >= 168) {
-      const patch = await supabase(`valu_assessment_progress?id=eq.${row.id}`, {
+      const patch = await supabase(`valu_assessment_progress?id=eq.${row.id}&completed_at=is.null&status=in.(in_progress,abandoned)`, {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ status: "abandoned", abandoned_at: new Date().toISOString() }),
@@ -269,6 +272,34 @@ async function baseHandler(req) {
       // Restore only the separate full-assessment progress record.
       // The 9-question taster remains in taster_progress/taster_sessions and is
       // never read, merged or scored as part of the 58-question full VALU Index.
+      // A completed official assessment is authoritative even if an older
+      // reminder sweep or stale legacy row left its progress status as
+      // "abandoned". Never send a completed participant back through all
+      // questions or invite them to create a duplicate assessment.
+      const completedParams = new URLSearchParams({
+        taster_id: `eq.${tasterId}`,
+        user_id: `eq.${resolvedIdentity.user_id}`,
+        completed_at: "not.is.null",
+        select: "total_score,designation,completed_at,expires_at",
+        order: "completed_at.desc",
+        limit: "1",
+      });
+      const completedRes = await supabase(`valu_assessments?${completedParams}`);
+      if (!completedRes.ok) throw new Error("Could not verify whether your official VALU Index is already complete.");
+      const completedAssessment = (await completedRes.json())?.[0] || null;
+      if (completedAssessment) {
+        return json({
+          ok: true,
+          progress: { status: "completed", completed_at: completedAssessment.completed_at },
+          completed_assessment: {
+            total_score: completedAssessment.total_score,
+            designation: completedAssessment.designation,
+            completed_at: completedAssessment.completed_at,
+            expires_at: completedAssessment.expires_at,
+          },
+        });
+      }
+
       const progress = await getProgressByTasterId(tasterId);
       if (!progress) return json({ ok: true, progress: null });
       if (Number(progress.total_questions) !== QUESTIONS.length) {
@@ -364,7 +395,7 @@ async function baseHandler(req) {
   // A completed assessment is terminal. Delayed autosaves from an already
   // open browser tab must never downgrade it to in_progress. Explicit complete
   // retries remain idempotent and may refresh the completion checkpoint.
-  if (existing?.status === "completed" && action !== "complete") {
+  if ((existing?.status === "completed" || existing?.completed_at) && action !== "complete") {
     return json({ ok: true, resume_token: existing.resume_token, status: "completed", alreadyCompleted: true });
   }
 
