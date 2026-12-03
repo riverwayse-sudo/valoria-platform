@@ -395,7 +395,7 @@ async function baseHandler(req) {
   // A completed assessment is terminal. Delayed autosaves from an already
   // open browser tab must never downgrade it to in_progress. Explicit complete
   // retries remain idempotent and may refresh the completion checkpoint.
-  if (existing?.status === "completed" && action !== "complete") {
+  if ((existing?.status === "completed" || existing?.completed_at) && action !== "complete") {
     return json({ ok: true, resume_token: existing.resume_token, status: "completed", alreadyCompleted: true });
   }
 
