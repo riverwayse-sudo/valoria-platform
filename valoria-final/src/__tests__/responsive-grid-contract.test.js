@@ -24,6 +24,7 @@ describe('Valoria assessment responsive grid contract', () => {
     expect(css).toContain('grid-template-columns:repeat(12,minmax(0,1fr))!important')
     expect(css).toContain('grid-column:span 6')
     expect(css).toContain('width:min(100%,760px)')
+    expect(css).toContain('.assessment-nav-inner{')
     expect(gate).toContain('maxWidth:1320')
     expect(gate).toContain('var(--vi-grid-margin,40px)')
   })
