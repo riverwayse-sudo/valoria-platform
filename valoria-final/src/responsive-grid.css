@@ -1,0 +1,56 @@
+/* VALORIA ASSESSMENT RESPONSIVE GRID
+   Shared with the Institute site: 12 columns desktop/laptop, 8 tablet, 4 mobile.
+   Assessment question copy remains deliberately narrow for reading comfort.
+*/
+:root{
+  --vi-grid-max-width:1320px;
+  --vi-grid-gutter:24px;
+  --vi-grid-margin:40px;
+  --vi-grid-columns:12;
+}
+.vi-grid-container{
+  width:min(calc(100% - 2 * var(--vi-grid-margin)),var(--vi-grid-max-width));
+  max-width:var(--vi-grid-max-width);
+  margin-inline:auto;
+}
+.vi-grid{
+  display:grid;
+  grid-template-columns:repeat(var(--vi-grid-columns),minmax(0,1fr));
+  column-gap:var(--vi-grid-gutter);
+  row-gap:var(--vi-grid-gutter);
+  min-width:0;
+}
+.vi-grid>*{min-width:0}
+.valu-assessment-page{padding-inline:var(--vi-grid-margin)!important}
+.valu-assessment-page .valu-entry-form-card{
+  width:min(100%,760px);
+  max-width:760px;
+  margin-inline:auto;
+}
+.valu-assessment-page .valu-entry-form-grid{
+  grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  gap:var(--vi-grid-gutter)!important;
+}
+.valu-assessment-page .valu-entry-form-grid>*{grid-column:span 6;min-width:0}
+.valu-assessment-page .valu-assessment-intro{
+  width:min(100%,760px);
+  max-width:760px;
+  margin-inline:auto;
+}
+.valu-assessment-page .valu-taster-options,
+.valu-assessment-page.valu-assessment-full .valu-assessment-content>div:has(> .valu-option){
+  width:min(100%,760px);
+  max-width:760px;
+}
+@media(max-width:1023px){
+  :root{--vi-grid-columns:8;--vi-grid-margin:32px}
+}
+@media(max-width:767px){
+  :root{--vi-grid-columns:4;--vi-grid-margin:20px;--vi-grid-gutter:16px}
+  .valu-assessment-page .valu-entry-form-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:0!important;
+  }
+  .valu-assessment-page .valu-entry-form-grid>*{grid-column:1/-1}
+}
+@media(max-width:390px){:root{--vi-grid-margin:16px}}
