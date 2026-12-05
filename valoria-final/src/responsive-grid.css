@@ -58,3 +58,9 @@
 @media(max-width:767px){
   .valu-assessment-page.valu-assessment-taster{padding-inline:var(--vi-grid-margin)!important}
 }
+
+/* Keep the assessment navigation on the same outer grid as page content. */
+.assessment-nav-inner{
+  max-width:none;
+  padding-inline:max(var(--vi-grid-margin),calc((100vw - var(--vi-grid-max-width))/2));
+}
