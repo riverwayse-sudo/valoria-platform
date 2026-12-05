@@ -54,3 +54,7 @@
   .valu-assessment-page .valu-entry-form-grid>*{grid-column:1/-1}
 }
 @media(max-width:390px){:root{--vi-grid-margin:16px}}
+
+@media(max-width:767px){
+  .valu-assessment-page.valu-assessment-taster{padding-inline:var(--vi-grid-margin)!important}
+}
