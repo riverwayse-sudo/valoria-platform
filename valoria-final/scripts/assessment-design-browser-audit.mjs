@@ -2,7 +2,11 @@ import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
-const base = process.env.PRODUCTION_SITE_URL || 'https://valoriainstitute.com';
+const base = process.env.STAGING_ASSESSMENT_URL || 'https://assessment-staging.valoriainstitute.com';
+const baseUrl = new URL(base);
+if (!baseUrl.hostname.includes('staging')) {
+  throw new Error('Assessment design audit is staging-only. Refusing non-staging host: ' + baseUrl.hostname);
+}
 const viewports = [
   { name: 'desktop', width: 1440, height: 960 },
   { name: 'tablet', width: 768, height: 1024 },
@@ -68,7 +72,7 @@ try {
     const finalUrl = page.url();
     const expectedHost = new URL(base).hostname;
     const finalHost = (() => { try { return new URL(finalUrl).hostname; } catch { return ''; } })();
-    if (finalHost !== expectedHost) errors.push('redirect escaped canonical production host: ' + finalUrl);
+    if (finalHost !== expectedHost) errors.push('redirect escaped canonical staging host: ' + finalUrl);
     if (metrics && metrics.actionButtons.some(control => control.textAlign !== 'center')) errors.push('assessment action button labels are not centred');
     if (metrics && metrics.answerOptions.some(alignment => alignment !== 'left')) errors.push('assessment answer options must remain left-aligned');
     const result = { viewport, status, finalUrl, metrics, errors };
@@ -82,7 +86,7 @@ try {
 
 await fs.writeFile('artifacts/assessment-design-audit/report.json', JSON.stringify({
   generatedAt: new Date().toISOString(),
-  environment: 'Cloudflare production read-only',
+  environment: 'Cloudflare staging only',
   base,
   results,
   failures,
