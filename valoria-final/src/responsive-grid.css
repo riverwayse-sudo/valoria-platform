@@ -64,3 +64,73 @@
   max-width:none;
   padding-inline:max(var(--vi-grid-margin),calc((100vw - var(--vi-grid-max-width))/2));
 }
+
+
+/* CONTENT ALIGNMENT CONTRACT
+   The assessment intentionally uses a narrower reading measure than the
+   public Institute pages. Align its shell, instructions, questions, fields
+   and actions without widening the actual question/answer reading column.
+*/
+.valu-assessment-page .valu-assessment-shell {
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+.valu-assessment-page .valu-assessment-intro,
+.valu-assessment-page .valu-entry-form-card {
+  margin-inline: auto;
+}
+.valu-assessment-page .valu-entry-form-card {
+  width: min(100%, 760px);
+  max-width: 760px;
+}
+.valu-assessment-page .valu-entry-form-grid {
+  align-items: start;
+}
+.valu-assessment-page .valu-entry-form-grid > * {
+  min-width: 0;
+  text-align: left;
+}
+.valu-assessment-page .valu-assessment-content {
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+.valu-assessment-page .valu-taster-question,
+.valu-assessment-page .valu-assessment-content > h1,
+.valu-assessment-page .valu-assessment-intro .valu-intro-title {
+  text-align: left !important;
+  text-wrap: balance;
+}
+.valu-assessment-page .valu-taster-options,
+.valu-assessment-page.valu-assessment-full .valu-assessment-content > div:has(> .valu-option) {
+  width: min(100%, 760px);
+  margin-inline: 0 auto;
+}
+.valu-assessment-page .valu-option {
+  width: 100%;
+  text-align: left !important;
+}
+.valu-assessment-page .valu-assessment-back,
+.valu-assessment-page .valu-full-footer,
+.valu-assessment-page .valu-assessment-actions {
+  align-self: stretch;
+}
+.assessment-nav-inner {
+  width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+}
+@media(max-width:767px) {
+  .valu-assessment-page .valu-entry-form-card,
+  .valu-assessment-page .valu-assessment-intro,
+  .valu-assessment-page .valu-assessment-content {
+    width: 100%;
+    max-width: 100%;
+  }
+  .valu-assessment-page .valu-taster-options,
+  .valu-assessment-page.valu-assessment-full .valu-assessment-content > div:has(> .valu-option) {
+    width: 100%;
+    max-width: 100%;
+  }
+}
