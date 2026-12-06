@@ -1,12 +1,14 @@
-import fs from 'node:fs'
-import path from 'node:path'
+const fs = require('fs')
+const path = require('path')
 
-const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8')
+function read(relative) {
+  return fs.readFileSync(path.join(process.cwd(), relative), 'utf8')
+}
 
 describe('Valoria assessment content alignment contract', () => {
   test('assessment questions retain a controlled reading measure', () => {
     const css = read('src/responsive-grid.css')
-    expect(css).toContain('width:min(100%, 760px)')
+    expect(css.replace(/\\s+/g, '')).toContain('width:min(100%,760px)')
     expect(css).toContain('.valu-assessment-page .valu-taster-question')
     expect(css).toContain('text-align: left !important')
   })
@@ -19,10 +21,11 @@ describe('Valoria assessment content alignment contract', () => {
     expect(css).toContain('margin-inline: auto')
   })
 
-  test('responsive layout preserves single-column mobile form and answer flow', () => {
+  test('mobile assessment content remains single-column and fits its viewport', () => {
     const css = read('src/responsive-grid.css')
     expect(css).toContain('@media(max-width:767px)')
     expect(css).toContain('grid-template-columns:minmax(0,1fr)!important')
     expect(css).toContain('grid-column:1/-1')
+    expect(css).toContain('--vi-grid-margin:20px')
   })
 })
