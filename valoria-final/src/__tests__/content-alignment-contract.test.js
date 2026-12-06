@@ -8,7 +8,7 @@ function read(relative) {
 describe('Valoria assessment content alignment contract', () => {
   test('assessment questions retain a controlled reading measure', () => {
     const css = read('src/responsive-grid.css')
-    expect(css.replace(/\\s+/g, '')).toContain('width:min(100%,760px)')
+    expect(css.replaceAll(' ', '').replaceAll('\n', '')).toContain('width:min(100%,760px)')
     expect(css).toContain('.valu-assessment-page .valu-taster-question')
     expect(css).toContain('text-align: left !important')
   })
