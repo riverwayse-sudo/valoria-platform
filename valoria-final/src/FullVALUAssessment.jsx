@@ -2,26 +2,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import VALUAssessmentJourney from './VALUAssessmentJourney.jsx';
 const API_BASE = (() => {
   const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
-  // The assessment UI and API are served by the same Worker. Prefer its own
-  // origin on workers.dev so assessment POSTs do not depend on cross-origin
-  // preflight to the custom domain.
+
+  // When mounted inside the main Valoria site, use its same-origin proxy.
+  // This avoids cross-origin preflight on every autosave and keeps the request
+  // on the site's authenticated Worker service binding. The proxy strips this
+  // mount prefix before forwarding /api/* to the assessment Worker.
+  if (typeof window !== 'undefined' && /^\/valu\/assessment(?:\/|$)/.test(window.location.pathname)) {
+    return window.location.origin + '/valu/assessment';
+  }
+
   if (host === 'valoria-assessment.riverwayse.workers.dev') return window.location.origin;
 
   const configuredOrigin = String(import.meta.env.VITE_VALU_API_ORIGIN || '').trim().replace(/\/$/, '');
   if (configuredOrigin) return configuredOrigin;
 
-  // Serverless API routes live at the deployment root, even though Vite
-  // serves the assessment UI under the legacy /valu/assessment/ asset base.
-  // Never derive API paths from BASE_URL: that creates /valu/assessment/api/*
-  // and Vercel serves index.html with 405 for POST requests.
   if (host === 'valoriainstitute.com' || host === 'www.valoriainstitute.com' || host === 'assessment.valoriainstitute.com') {
     return 'https://assessment.valoriainstitute.com';
   }
 
-  // Preview deployments should call their own root-level API functions.
-  return typeof window !== 'undefined'
-    ? window.location.origin
-    : '';
+  return typeof window !== 'undefined' ? window.location.origin : '';
 })();
 
 const SITE_BASE = (() => {
@@ -96,14 +95,38 @@ function identityHashFor(identity) {
 }
 
 async function saveProgress(payload) {
-  const res = await fetch(API_BASE + '/api/assessment-progress', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(payload),
-    keepalive:true,
-  });
-  if (!res.ok) throw new Error('Progress could not be saved.');
-  return res.json();
+  const maxAttempts = 4;
+  let lastError;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(API_BASE + '/api/assessment-progress', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload),
+        keepalive:true,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+
+      const retryable = res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500;
+      if (!retryable || attempt === maxAttempts - 1) {
+        throw new Error(data.error || `Progress could not be saved (HTTP ${res.status}).`);
+      }
+      lastError = new Error(data.error || `Temporary save failure (HTTP ${res.status}).`);
+    } catch (error) {
+      // Authentication, ownership and validation failures are terminal. Only
+      // retry transport failures and explicitly transient HTTP responses.
+      if (error?.message && !/^Failed to fetch$|^NetworkError$|^Load failed$/i.test(error.message)
+        && !/^Temporary save failure/.test(error.message)) throw error;
+      lastError = error;
+      if (attempt === maxAttempts - 1) break;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 250 * (2 ** attempt)));
+  }
+
+  throw lastError || new Error('Progress could not be saved. Please retry.');
 }
 
 async function loadRemoteProgress(token) {
@@ -138,11 +161,29 @@ export default function FullVALUAssessment() {
   const verifiedHandoffRef = useRef('');
   const progressSaveSequenceRef = useRef(0);
   const progressSaveQueueRef = useRef(Promise.resolve());
+  const resumeTokenRef = useRef('');
   const completionStartedRef = useRef(false);
 
-  // Serialize writes so an older autosave cannot arrive after and overwrite a newer checkpoint.
+  useEffect(() => {
+    resumeTokenRef.current = resumeToken;
+  }, [resumeToken]);
+
+  // Full VALU save protocol:
+  // 1. Serialize every checkpoint in answer order.
+  // 2. Inject the latest server-issued resume token at execution time (not
+  //    when the React effect queued the request), preventing first-save races.
+  // 3. Retry only transient transport/server failures with bounded backoff.
+  // 4. Advance the token only after the server confirms persistence.
   function queueProgressSave(payload) {
-    const pending = progressSaveQueueRef.current.then(() => saveProgress(payload));
+    const pending = progressSaveQueueRef.current.then(async () => {
+      const requestPayload = {
+        ...payload,
+        ...(resumeTokenRef.current ? { resume_token: resumeTokenRef.current } : {}),
+      };
+      const data = await saveProgress(requestPayload);
+      if (data.resume_token) resumeTokenRef.current = data.resume_token;
+      return data;
+    });
     progressSaveQueueRef.current = pending.catch(() => {});
     return pending;
   }
