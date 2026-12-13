@@ -95,17 +95,38 @@ function identityHashFor(identity) {
 }
 
 async function saveProgress(payload) {
-  const res = await fetch(API_BASE + '/api/assessment-progress', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(payload),
-    keepalive:true,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Progress could not be saved (HTTP ${res.status}).`);
+  const maxAttempts = 4;
+  let lastError;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(API_BASE + '/api/assessment-progress', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload),
+        keepalive:true,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+
+      const retryable = res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500;
+      if (!retryable || attempt === maxAttempts - 1) {
+        throw new Error(data.error || `Progress could not be saved (HTTP ${res.status}).`);
+      }
+      lastError = new Error(data.error || `Temporary save failure (HTTP ${res.status}).`);
+    } catch (error) {
+      // Authentication, ownership and validation failures are terminal. Only
+      // retry transport failures and explicitly transient HTTP responses.
+      if (error?.message && !/^Failed to fetch$|^NetworkError$|^Load failed$/i.test(error.message)
+        && !/^Temporary save failure/.test(error.message)) throw error;
+      lastError = error;
+      if (attempt === maxAttempts - 1) break;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 250 * (2 ** attempt)));
   }
-  return data;
+
+  throw lastError || new Error('Progress could not be saved. Please retry.');
 }
 
 async function loadRemoteProgress(token) {
@@ -140,11 +161,29 @@ export default function FullVALUAssessment() {
   const verifiedHandoffRef = useRef('');
   const progressSaveSequenceRef = useRef(0);
   const progressSaveQueueRef = useRef(Promise.resolve());
+  const resumeTokenRef = useRef('');
   const completionStartedRef = useRef(false);
 
-  // Serialize writes so an older autosave cannot arrive after and overwrite a newer checkpoint.
+  useEffect(() => {
+    resumeTokenRef.current = resumeToken;
+  }, [resumeToken]);
+
+  // Full VALU save protocol:
+  // 1. Serialize every checkpoint in answer order.
+  // 2. Inject the latest server-issued resume token at execution time (not
+  //    when the React effect queued the request), preventing first-save races.
+  // 3. Retry only transient transport/server failures with bounded backoff.
+  // 4. Advance the token only after the server confirms persistence.
   function queueProgressSave(payload) {
-    const pending = progressSaveQueueRef.current.then(() => saveProgress(payload));
+    const pending = progressSaveQueueRef.current.then(async () => {
+      const requestPayload = {
+        ...payload,
+        ...(resumeTokenRef.current ? { resume_token: resumeTokenRef.current } : {}),
+      };
+      const data = await saveProgress(requestPayload);
+      if (data.resume_token) resumeTokenRef.current = data.resume_token;
+      return data;
+    });
     progressSaveQueueRef.current = pending.catch(() => {});
     return pending;
   }
