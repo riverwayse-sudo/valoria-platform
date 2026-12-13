@@ -1,14 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const source = fs.readFileSync(path.resolve(here, '../src/FullVALUAssessment.jsx'), 'utf8');
-const protocol = fs.readFileSync(path.resolve(here, '../docs/FULL_VALU_PROGRESS_SAVE_PROTOCOL.md'), 'utf8');
+const fs = require('fs');
+const path = require('path');
+const source = fs.readFileSync(path.join(__dirname, '../FullVALUAssessment.jsx'), 'utf8');
+const protocol = fs.readFileSync(path.join(__dirname, '../../docs/FULL_VALU_PROGRESS_SAVE_PROTOCOL.md'), 'utf8');
 
 describe('full VALU progress-save protocol', () => {
-  it('routes the main-site assessment through its same-origin proxy', () => {
+  test('routes the main-site assessment through its same-origin proxy', () => {
     expect(source).toContain("window.location.origin + '/valu/assessment'");
     expect(source).toContain("fetch(API_BASE + '/api/assessment-progress'");
   });
