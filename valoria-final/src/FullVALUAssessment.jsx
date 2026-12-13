@@ -2,26 +2,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import VALUAssessmentJourney from './VALUAssessmentJourney.jsx';
 const API_BASE = (() => {
   const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
-  // The assessment UI and API are served by the same Worker. Prefer its own
-  // origin on workers.dev so assessment POSTs do not depend on cross-origin
-  // preflight to the custom domain.
+
+  // When mounted inside the main Valoria site, use its same-origin proxy.
+  // This avoids cross-origin preflight on every autosave and keeps the request
+  // on the site's authenticated Worker service binding. The proxy strips this
+  // mount prefix before forwarding /api/* to the assessment Worker.
+  if (typeof window !== 'undefined' && /^\/valu\/assessment(?:\/|$)/.test(window.location.pathname)) {
+    return window.location.origin + '/valu/assessment';
+  }
+
   if (host === 'valoria-assessment.riverwayse.workers.dev') return window.location.origin;
 
   const configuredOrigin = String(import.meta.env.VITE_VALU_API_ORIGIN || '').trim().replace(/\/$/, '');
   if (configuredOrigin) return configuredOrigin;
 
-  // Serverless API routes live at the deployment root, even though Vite
-  // serves the assessment UI under the legacy /valu/assessment/ asset base.
-  // Never derive API paths from BASE_URL: that creates /valu/assessment/api/*
-  // and Vercel serves index.html with 405 for POST requests.
   if (host === 'valoriainstitute.com' || host === 'www.valoriainstitute.com' || host === 'assessment.valoriainstitute.com') {
     return 'https://assessment.valoriainstitute.com';
   }
 
-  // Preview deployments should call their own root-level API functions.
-  return typeof window !== 'undefined'
-    ? window.location.origin
-    : '';
+  return typeof window !== 'undefined' ? window.location.origin : '';
 })();
 
 const SITE_BASE = (() => {
@@ -102,8 +101,11 @@ async function saveProgress(payload) {
     body:JSON.stringify(payload),
     keepalive:true,
   });
-  if (!res.ok) throw new Error('Progress could not be saved.');
-  return res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Progress could not be saved (HTTP ${res.status}).`);
+  }
+  return data;
 }
 
 async function loadRemoteProgress(token) {
