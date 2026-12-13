@@ -133,7 +133,7 @@ describe("full-assessment progress is independent of taster progress", () => {
     expect(component).toContain("const completion = await queueProgressSave({");
     expect(component).toContain("completionStartedRef.current = true");
     expect(component).toContain("if (completionStartedRef.current) return;");
-    expect(component).toContain("progressSaveQueueRef.current.then(() => saveProgress(payload))");
+    expect(component).toContain("progressSaveQueueRef.current.then(async () => {");
     expect(component).toContain("requestId === progressSaveSequenceRef.current");
     expect(component).toContain("setProgressSaveStatus('failed')");
     expect(component).toContain("SAVE ISSUE — CHECK MESSAGE BELOW");
