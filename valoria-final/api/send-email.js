@@ -21,7 +21,7 @@ function getCanonicalDesignation(score) {
 async function getStoredAssessment(identityHash) {
   if (!identityHash || !SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
   try {
-    const params = new URLSearchParams({ identity_hash: `eq.${identityHash}`, select: "total_score,designation,name,role", limit: "1" });
+    const params = new URLSearchParams({ identity_hash: `eq.${identityHash}`, select: "total_score,designation,name,role,report_token,report_email_sent_at", limit: "1" });
     const res = await fetch(`${SUPABASE_URL}/rest/v1/valu_assessments?${params}`, {
       headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
     });
@@ -48,7 +48,11 @@ export default async function handler(req) {
 
   const stored = await getStoredAssessment(identity_hash);
   if (!stored) return new Response(JSON.stringify({ error: "No completed assessment found for this request." }), { status: 403 });
+  if (stored.report_email_sent_at) return new Response(JSON.stringify({ success: true, already_sent: true }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (typeof stored.report_token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.report_token)) return new Response(JSON.stringify({ error: "A report delivery reference is unavailable." }), { status: 409 });
+  if (!process.env.RESEND_API_KEY) return new Response(JSON.stringify({ error: "Email service is unavailable." }), { status: 503 });
   const designation = getCanonicalDesignation(stored.total_score);
+  const idempotencyKey = `valoria-report-${stored.report_token}`;
 
   const rawReport = reportText && reportText.trim()
     ? reportText
@@ -75,10 +79,11 @@ export default async function handler(req) {
 
   const resendRes = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-    body: JSON.stringify({ from: "Valoria Institute <hello@valoriainstitute.com>", to: email, subject: `Your VALU Index Report — ${stored.total_score} points · ${designation}`, html }),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ from: "Valoria Institute <hello@valoriainstitute.com>", to: email, subject: `Your VALU Index Report — ${stored.total_score} points · ${designation}`, html, tags: [{ name: "valoria_email_type", value: "full_valu_report" }, { name: "report_token", value: stored.report_token }, { name: "identity_hash", value: identity_hash }] }),
   });
 
   if (!resendRes.ok) return new Response(JSON.stringify({ error: "Email delivery failed." }), { status: 502 });
-  return new Response(JSON.stringify({ success: true }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  const resendData = await resendRes.json().catch(() => ({}));
+  return new Response(JSON.stringify({ success: true, email_id: resendData.id || null, idempotency_key: idempotencyKey }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
