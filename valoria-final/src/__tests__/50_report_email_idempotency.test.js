@@ -43,6 +43,7 @@ describe("report email delivery idempotency", () => {
           designation: "Emerging Force",
           name: "Test Participant",
           role: "Director",
+          email: "participant@example.com",
           report_token: REPORT_TOKEN,
           report_email_sent_at: null,
         }]);
@@ -72,6 +73,38 @@ describe("report email delivery idempotency", () => {
       { name: "report_token", value: REPORT_TOKEN },
       { name: "identity_hash", value: IDENTITY_HASH },
     ]));
+  });
+
+  test("send-email refuses a caller-supplied recipient that differs from the canonical assessment email", async () => {
+    const calls = [];
+    global.fetch = jest.fn(async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (String(url).includes("/rest/v1/valu_assessments")) {
+        return jsonResponse(200, [{
+          total_score: 72,
+          designation: "Emerging Force",
+          name: "Test Participant",
+          role: "Director",
+          email: "participant@example.com",
+          report_token: REPORT_TOKEN,
+          report_email_sent_at: null,
+        }]);
+      }
+      if (String(url).includes("api.resend.com/emails")) {
+        return jsonResponse(200, { id: "re_test_should_not_send" });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+
+    const { default: handler } = require("../../api/send-email.js");
+    const response = await handler(request("/api/send-email", {
+      email: "attacker@example.com",
+      identity_hash: IDENTITY_HASH,
+      reportText: "Private VALU report.",
+    }));
+
+    expect(response.status).toBe(403);
+    expect(calls.some(call => call.url.includes("api.resend.com/emails"))).toBe(false);
   });
 
   test("send-email does not send again after the assessment is marked sent", async () => {
