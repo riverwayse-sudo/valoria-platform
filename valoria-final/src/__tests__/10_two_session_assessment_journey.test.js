@@ -98,7 +98,7 @@ describe("account-at-entry nine-question Taster and delayed-confirmation bridge"
     expect(source).not.toContain("TOTAL_QUESTIONS");
   });
 
-  test("taster completion links the saved snapshot to the confirmed account and returns to the dashboard", () => {
+  test("taster completion persists the snapshot before email confirmation and dashboard handoff", () => {
     const source = gateSource();
     expect(source).toContain("'/valu/confirm-taster/?taster_id='+encodeURIComponent(tasterId)");
     expect(source).toContain("'/valu/confirm-taster/?taster_id='+encodeURIComponent(tasterId)");
@@ -110,7 +110,7 @@ describe("account-at-entry nine-question Taster and delayed-confirmation bridge"
     expect(submit).toContain("if (!user.email_confirmed_at) return json(res, 403");
     expect(submit).toContain("if (!user.email_confirmed_at) return json(res, 403, { ok: false, error: 'Confirm your Valoria account email before continuing.' });");
     expect(source).not.toContain("Participants begin with the VALU taster before account setup.");
-    expect(source).toContain("Your full VALU Index is ready to begin from your dashboard.");
+    expect(source).toContain("After confirmation, continue to your dashboard to begin the separate full VALU Index.");
     expect(source).not.toContain("will not prefill or count toward it");
     expect(source).not.toContain("58 formal questions from Question 1");
     expect(source).not.toContain("remaining 49 questions");
