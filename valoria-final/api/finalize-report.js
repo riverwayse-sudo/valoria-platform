@@ -44,10 +44,14 @@ export default async function handler(req) {
 
   const updateRes = await fetch(`${SUPABASE_URL}/rest/v1/valu_assessments?identity_hash=eq.${encodeURIComponent(identity_hash)}`, {
     method: "PATCH",
-    headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" },
+    headers: { ...headers, "Content-Type": "application/json", Prefer: "return=representation" },
     body: JSON.stringify({ report_email_sent_at: new Date().toISOString() }),
   });
   if (!updateRes.ok) return new Response(JSON.stringify({ error: "Failed to mark report sent." }), { status: 502 });
+  const updated = await updateRes.json().catch(() => []);
+  if (!Array.isArray(updated) || updated.length !== 1) {
+    return new Response(JSON.stringify({ error: "Report emailed, but the sent state could not be recorded." }), { status: 502 });
+  }
 
   return new Response(JSON.stringify({ ok: true, sent: true }), { status: 200, headers: { "Cache-Control": "no-store" } });
 }
