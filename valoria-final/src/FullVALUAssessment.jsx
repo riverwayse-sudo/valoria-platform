@@ -107,7 +107,19 @@ async function saveProgress(payload) {
         keepalive:true,
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) return data;
+      if (res.ok) {
+        // HTTP success alone is not a persistence acknowledgement. The API
+        // must explicitly confirm the write and return the durable resume
+        // token needed to authenticate the next checkpoint.
+        const acknowledged = data?.ok === true
+          && typeof data.resume_token === 'string'
+          && data.resume_token.length > 0
+          && ['in_progress', 'completed'].includes(data.status);
+        if (!acknowledged) {
+          throw new Error(data?.error || 'The server did not confirm that your assessment progress was saved. Please retry.');
+        }
+        return data;
+      }
 
       const retryable = res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500;
       if (!retryable || attempt === maxAttempts - 1) {
