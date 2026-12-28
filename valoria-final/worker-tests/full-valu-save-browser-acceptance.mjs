@@ -138,23 +138,26 @@ await page.route('**/api/**', async route => {
 try {
   await page.goto(baseURL + '/?full=1#handoff_code=' + encodeURIComponent(handoffToken), { waitUntil: 'domcontentloaded' });
   try {
-    await page.getByRole('heading', { name: /Verifying your account/i }).waitFor({ state: 'visible', timeout: 10000 });
+    // The current assessment UI uses an inline "Checking your saved progress"
+    // status rather than a dedicated "Verifying your account" heading.
+    // Wait for the real answer controls, then assert the authentication and
+    // restore requests completed against the intercepted API.
+    await page.locator('.valu-option').first().waitFor({ state: 'visible', timeout: 15000 });
   } catch (error) {
     const diagnostic = {
       url: page.url(),
       body: await page.locator('body').innerText().catch(() => '<body unavailable>'),
       session: await page.evaluate(() => sessionStorage.getItem('valu-handoff-session')).catch(() => '<session unavailable>'),
+      calls,
       pageErrors,
       consoleErrors,
       failedRequests,
       externalRequests,
     };
-    throw new Error('Initial Full VALU handoff screen did not render. ' + JSON.stringify(diagnostic) + ' Original: ' + error.message);
+    throw new Error('Full VALU answer controls did not render. ' + JSON.stringify(diagnostic) + ' Original: ' + error.message);
   }
-  await page.getByRole('heading', { name: /Restoring your saved assessment/i }).waitFor({ state: 'visible' });
-  await page.locator('.valu-option').first().waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(calls.exchange, 1, 'dashboard handoff code must be exchanged for an authenticated session');
-  assert.equal(calls.restore, 1);
+  assert.equal(calls.restore, 1, 'authenticated server progress must be restored before answering');
 
   // Save one response, require an explicit server acknowledgement, then reload.
   await page.locator('.valu-option').first().click();
