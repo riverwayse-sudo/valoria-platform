@@ -24,6 +24,8 @@ await context.addInitScript(({ token, identity }) => {
 }, { token: handoffToken, identity });
 const page = await context.newPage();
 const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
 const externalRequests = [];
 await context.route('**/*', async route => {
   const requestURL = new URL(route.request().url());
@@ -34,6 +36,8 @@ await context.route('**/*', async route => {
   return route.continue();
 });
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'unknown' }));
 
 await page.route('**/api/**', async route => {
   const url = new URL(route.request().url());
@@ -113,7 +117,20 @@ await page.route('**/api/**', async route => {
 
 try {
   await page.goto(baseURL + '/?full=1', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: /Verifying your account/i }).waitFor({ state: 'visible' });
+  try {
+    await page.getByRole('heading', { name: /Verifying your account/i }).waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const diagnostic = {
+      url: page.url(),
+      body: await page.locator('body').innerText().catch(() => '<body unavailable>'),
+      session: await page.evaluate(() => sessionStorage.getItem('valu-handoff-session')).catch(() => '<session unavailable>'),
+      pageErrors,
+      consoleErrors,
+      failedRequests,
+      externalRequests,
+    };
+    throw new Error('Initial Full VALU handoff screen did not render. ' + JSON.stringify(diagnostic) + ' Original: ' + error.message);
+  }
   await page.getByRole('heading', { name: /Restoring your saved assessment/i }).waitFor({ state: 'visible' });
   await page.locator('.valu-option').first().waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(calls.verify, 1);
@@ -165,6 +182,8 @@ try {
     calls,
     answerCount: Object.keys(saved.answers).length,
     browserErrors: pageErrors,
+    consoleErrors,
+    failedRequests,
     blockedExternalRequests: externalRequests,
   }, null, 2));
 } finally {
