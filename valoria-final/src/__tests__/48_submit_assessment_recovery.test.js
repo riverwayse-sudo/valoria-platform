@@ -89,7 +89,7 @@ function installStatefulFetch() {
           designation: "Emerging Force", cluster_scores: {}, skill_scores: {}, assessment_version: CURRENT_VERSION,
           completed_at: "2026-10-25T09:00:00.000Z", report_token: REPORT_TOKEN,
         });
-        return jsonResponse(201, [{ identity_hash: "abc", report_token: REPORT_TOKEN }]);
+        return jsonResponse(201, [{ identity_hash: "fp_stateful", report_token: REPORT_TOKEN }]);
       }
       return jsonResponse(200, db.rows.slice(0, 1));
     }
