@@ -21,7 +21,7 @@ describe("PostgreSQL Taster RPC email validation correction", () => {
   test("uses a literal-dot regex and fails closed if the expected legacy pattern is absent or ambiguous", () => {
     expect(migration).toContain("v_good_pattern text := '[.]'");
     expect(migration).toContain("v_occurrences <> 1");
-    expect(migration).toContain("pg_catalog.position(v_bad_pattern IN v_definition) > 0");
+    expect(migration).toContain("pg_catalog.strpos(v_definition, v_bad_pattern) > 0");
     expect(migration).toContain("RAISE EXCEPTION");
   });
 
