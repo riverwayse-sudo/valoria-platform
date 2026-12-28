@@ -73,4 +73,35 @@ describe('Full VALU save acknowledgement behaviour', () => {
     await expect(saveProgress(payload, { ...options, fetchImpl })).rejects.toThrow('Forbidden');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
+
+
+  test('accepts a completed lifecycle acknowledgement with a durable token', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(200, {
+      ok: true,
+      status: 'completed',
+      resume_token: 'completed-resume-token',
+    }));
+    await expect(saveProgress(payload, { ...options, fetchImpl })).resolves.toMatchObject({
+      status: 'completed',
+      resume_token: 'completed-resume-token',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('rejects a whitespace-only resume token', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(200, {
+      ok: true,
+      status: 'in_progress',
+      resume_token: '   ',
+    }));
+    await expect(saveProgress(payload, { ...options, fetchImpl })).rejects.toThrow(/did not confirm/i);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('stops after the bounded retry budget for repeated transient server failures', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(503, { error: 'temporary outage' }));
+    await expect(saveProgress(payload, { ...options, fetchImpl })).rejects.toThrow(/temporary outage/i);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
 });
