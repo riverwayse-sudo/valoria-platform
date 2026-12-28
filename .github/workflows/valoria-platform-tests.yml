@@ -29,7 +29,41 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: valoria-final/package-lock.json
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
       - name: Run Jest tests
         run: npm test -- --runInBand
+      - name: Build assessment for isolated browser acceptance
+        run: npm run build
+        env:
+          CI: true
+          VITE_VALU_PREVIEW: "1"
+          VITE_VALU_SITE_ORIGIN: "https://staging.valoriainstitute.com"
+      - name: Install pinned Playwright without changing the lockfile
+        run: npm install --no-save --package-lock=false playwright@1.65.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Full VALU browser acceptance against local preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 > /tmp/valoria-vite-preview.log 2>&1 &
+          preview_pid=$!
+          cleanup() {
+            kill "$preview_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != "1" ]]; then
+            cat /tmp/valoria-vite-preview.log
+            echo "::error::Local Vite preview did not become ready."
+            exit 1
+          fi
+          VALU_BROWSER_BASE_URL=http://127.0.0.1:4173 node ./worker-tests/full-valu-save-browser-acceptance.mjs

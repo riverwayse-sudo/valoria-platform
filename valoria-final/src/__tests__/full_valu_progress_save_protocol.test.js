@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const source = fs.readFileSync(path.join(__dirname, '../FullVALUAssessment.jsx'), 'utf8');
+const saveProtocol = fs.readFileSync(path.join(__dirname, '../valuProgressSave.js'), 'utf8');
 const protocol = fs.readFileSync(path.join(__dirname, '../../docs/FULL_VALU_PROGRESS_SAVE_PROTOCOL.md'), 'utf8');
 
 describe('full VALU progress-save protocol', () => {
@@ -15,10 +16,21 @@ describe('full VALU progress-save protocol', () => {
     expect(source).toContain('if (data.resume_token) resumeTokenRef.current = data.resume_token');
   });
 
-  it('retries only transient failures with bounded backoff', () => {
-    expect(source).toContain('const maxAttempts = 4');
-    expect(source).toContain('res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500');
-    expect(source).toContain('setTimeout(resolve, 250 * (2 ** attempt))');
+  it('only confirms saved progress after the server acknowledges the checkpoint', () => {
+    expect(source).toContain("setProgressSaveStatus('saved')");
+    expect(source).toContain("Your latest responses have been saved to your Valoria account.");
+    expect(source).toContain("Your latest responses are not confirmed as saved.");
+    expect(source).not.toContain("Your responses are saved automatically.");
+    expect(source).toContain("CHECKING YOUR SAVED PROGRESS…");
+    expect(saveProtocol).toContain('data?.ok === true');
+    expect(saveProtocol).toContain("['in_progress', 'completed'].includes(data.status)");
+    expect(saveProtocol).toContain("typeof data.resume_token === 'string'");
+  });
+
+  it('retries only transient failures with bounded backoff in the persistence helper', () => {
+    expect(saveProtocol).toContain('const maxAttempts = 4');
+    expect(saveProtocol).toContain('res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500');
+    expect(saveProtocol).toContain('setTimeout(resolve, 250 * (2 ** attempt))');
   });
 
   it('documents the 58-question scope and keeps the Taster separate', () => {
