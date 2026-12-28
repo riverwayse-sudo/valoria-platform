@@ -11,7 +11,7 @@ function value(env, key) {
   return env?.[key] ?? process.env[key]
 }
 
-function projectRef(url) {
+export function projectRef(url) {
   if (typeof url !== 'string' || !url) return null
   try {
     const host = new URL(url).hostname
@@ -22,7 +22,7 @@ function projectRef(url) {
   }
 }
 
-function decideWriteAllowed(env = {}) {
+export function decideWriteAllowed(env = {}) {
   const runtime = String(value(env, 'VALU_RUNTIME_ENV') || '').trim().toLowerCase()
   const target = projectRef(value(env, 'SUPABASE_URL') || value(env, 'VITE_SUPABASE_URL'))
   const production = String(value(env, 'VALU_PRODUCTION_SUPABASE_PROJECT_REF') || '').trim().toLowerCase()
@@ -56,7 +56,7 @@ function decideWriteAllowed(env = {}) {
   return { allowed: false, reason: 'Unrecognized or non-write-enabled runtime; privileged writes are disabled.' }
 }
 
-function blockedWrite(request, env = {}) {
+export function blockedWrite(request, env = {}) {
   const method = String(request?.method || 'GET').toUpperCase()
   const pathname = new URL(request.url).pathname
   const writes = MUTATING_METHODS.has(method) || (method === 'GET' && GET_WRITE_PATHS.has(pathname))
@@ -71,4 +71,5 @@ function blockedWrite(request, env = {}) {
   }
 }
 
-module.exports = { blockedWrite, decideWriteAllowed, projectRef, GET_WRITE_PATHS }
+export { GET_WRITE_PATHS }
+export default { blockedWrite, decideWriteAllowed, projectRef, GET_WRITE_PATHS }
