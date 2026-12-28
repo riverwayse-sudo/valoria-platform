@@ -58,6 +58,8 @@ describe('assessment Worker environment write guard', () => {
     expect(post.status).toBe(503)
     const cron = guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/process-readiness-queue'), config({ VALU_RUNTIME_ENV: 'preview' }))
     expect(cron.status).toBe(503)
+    const sweep = guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/sweep-unsent-reports', { method: 'POST' }), config({ VALU_RUNTIME_ENV: 'preview' }))
+    expect(sweep.status).toBe(503)
     expect(guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/system-status'), config({ VALU_RUNTIME_ENV: 'preview' }))).toBeNull()
     expect(guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/system-status', { method: 'POST' }), config({ VALU_RUNTIME_ENV: 'preview' }))).toBeNull()
   })
