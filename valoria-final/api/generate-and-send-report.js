@@ -78,8 +78,16 @@ async function claimReport(identityHash, idempotencyKey) {
 }
 
 async function patchAssessment(identityHash, body) {
-  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/valu_assessments?identity_hash=eq.${encodeURIComponent(identityHash)}`, { method: "PATCH", headers: { "Content-Type": "application/json", apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, Prefer: "return=minimal" }, body: JSON.stringify(body) });
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/valu_assessments?identity_hash=eq.${encodeURIComponent(identityHash)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, Prefer: "return=representation" },
+    body: JSON.stringify(body),
+  });
   if (!res.ok) throw new Error("Failed to update report state");
+  const updated = await res.json().catch(() => []);
+  if (!Array.isArray(updated) || updated.length !== 1) {
+    throw new Error("Report state update matched no assessment row");
+  }
 }
 
 async function saveAiReport(identityHash, report) { await patchAssessment(identityHash, { ai_report: report, report_status: "READY", report_locked_at: null, report_failure_code: null }); }
