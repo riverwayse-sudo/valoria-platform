@@ -82,8 +82,12 @@ async function patchAssessment(identityHash, body) {
   if (!res.ok) throw new Error("Failed to update report state");
 }
 
-async function saveAiReport(identityHash, report) { await patchAssessment(identityHash, { ai_report: report, report_status: "READY", report_locked_at: null, report_failure_code: null }); }
-async function markEmailPending(identityHash) { await patchAssessment(identityHash, { report_status: "EMAIL_PENDING", report_locked_at: null, report_failure_code: null }); }
+async function saveAiReport(identityHash, report) { await patchAssessment(identityHash, { ai_report: report, report_status: "READY", report_failure_code: null }); }
+async function markEmailPending(identityHash, releaseLock = false) {
+  const patch = { report_status: "EMAIL_PENDING", report_failure_code: null };
+  if (releaseLock) patch.report_locked_at = null;
+  await patchAssessment(identityHash, patch);
+}
 async function markEmailSent(identityHash) { await patchAssessment(identityHash, { report_email_sent_at: new Date().toISOString(), report_status: "SENT", report_locked_at: null, report_failure_code: null }); }
 async function markFailed(identityHash, failureCode) {
   try { await patchAssessment(identityHash, { report_status: "FAILED", report_locked_at: null, report_failure_code: failureCode }); }
@@ -217,12 +221,15 @@ export default async function handler(req, res) {
       await saveAiReport(identity_hash, reportText);
     }
 
-    await markEmailPending(identity_hash);
     if (typeof assessment.email !== "string" || !assessment.email.trim()) {
       // Keep the canonical report available for identity reconciliation; do not
       // turn a valid report into a failed generation just because email is absent.
+      await markEmailPending(identity_hash, true);
       return res.status(200).json({ ok: true, reportReady: true, emailPending: true });
     }
+    // Keep the report claim lock through the provider send. markEmailSent or
+    // markFailed releases it after the outcome is known.
+    await markEmailPending(identity_hash);
     await sendReportEmail(assessment.email.trim(), identity_hash, reportText);
     await markEmailSent(identity_hash);
     return res.status(200).json({ ok: true, sent: true });
