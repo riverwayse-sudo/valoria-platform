@@ -329,6 +329,14 @@ describe("submit-assessment runtime", () => {
     expect(calls).toBeDefined();
   });
 
+  test("an insert without an opaque assessment reference fails honestly", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    stubFetch({ insertRows: [{ report_token: "tok-no-identity" }] });
+    const res = await invoke(validBody(questions));
+    expect(res.statusCode).toBe(502);
+    expect(res.body.identity_hash).toBeUndefined();
+  });
+
   test("a saved row with no report token is reported honestly, not as success", async () => {
     stubFetch({ insertRows: [{ identity_hash: "fp" }] }); // no report_token
     const res = await invoke(validBody(questions));
