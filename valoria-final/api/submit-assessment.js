@@ -77,6 +77,11 @@ async function findExistingAssessment(tasterId) {
   if (!response.ok) throw new Error('Could not verify an existing assessment.');
   return (await response.json())?.[0] || null;
 }
+function createAssessmentIdentityHash() {
+  // identity_hash is a globally unique opaque assessment reference, not the
+  // deterministic name/role fingerprint used to verify the Taster snapshot.
+  return `fp_${randomBytes(32).toString('hex')}`;
+}
 function existingResults(assessment) {
   const designation = canonicalDesignationName(assessment.total_score);
   return {
@@ -479,9 +484,10 @@ export default async function handler(req, res) {
   try { results = computeResults(completeAnswers, timings, shuffleMap, QUESTIONS); }
   catch (err) { console.error('submit-assessment: scoring failed', err); return json(res, 400, { error: 'Could not score this submission.' }); }
 
+  const assessmentIdentityHash = createAssessmentIdentityHash();
   const row = {
     name: name.trim(), role: role.trim(), experience,
-    identity_hash: fingerprint, total_score: results.valuIndex,
+    identity_hash: assessmentIdentityHash, total_score: results.valuIndex,
     designation: results.desig?.name || '', cluster_scores: results.clusterScores,
     skill_scores: results.skillScores, completed_at: completedAt, expires_at: expiresAt, ai_report: null,
     taster_id: tasterId, user_id: resolvedUserId, email: resolvedEmail,
@@ -497,7 +503,7 @@ export default async function handler(req, res) {
       if (existing.assessment_version !== FULL_ASSESSMENT_VERSION) {
         return json(res, 409, { error: 'This Taster snapshot already has a full assessment under a different assessment version. Contact Valoria support before retrying.' });
       }
-      return json(res, 200, { identity_hash: fingerprint, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
+      return json(res, 200, { identity_hash: existing.identity_hash, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
     }
   } catch (err) {
     console.error('submit-assessment: existing assessment check failed', err?.message || err);
@@ -540,5 +546,5 @@ export default async function handler(req, res) {
     console.error('submit-assessment: saved assessment did not return a report token');
     return json(res, 502, { error: 'Your result was saved, but report access could not be confirmed. Please retry or contact support.' });
   }
-  return json(res, 200, { identity_hash: fingerprint, report_token: inserted.report_token, results });
+  return json(res, 200, { identity_hash: inserted.identity_hash, report_token: inserted.report_token, results });
 }
