@@ -328,6 +328,9 @@ test("report generation sends through the same Cloudflare Worker origin", async 
   globalThis.fetch = async (input, options = {}) => {
     const url = String(input);
     calls.push({ url, method: options.method || "GET", body: options.body || null });
+    if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test") && options.method === "PATCH") {
+      return new Response(null, { status: 204 });
+    }
     if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test")) {
       return Response.json([{
         identity_hash: "fp_test",
@@ -348,9 +351,6 @@ test("report generation sends through the same Cloudflare Worker origin", async 
     }
     if (url === "https://assessment.example/api/send-email") {
       return Response.json({ success: true });
-    }
-    if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test") && options.method === "PATCH") {
-      return new Response(null, { status: 204 });
     }
     throw new Error("Unexpected external request in report pipeline test: " + url);
   };
