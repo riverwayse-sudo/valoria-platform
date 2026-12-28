@@ -43,6 +43,8 @@ jobs:
           exit "$status"
         env:
           CI: true
+      - name: Verify duplicate-submission migration against PostgreSQL
+        run: npm run verify:assessment-dedup-migration
       - name: Upload unit-test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
