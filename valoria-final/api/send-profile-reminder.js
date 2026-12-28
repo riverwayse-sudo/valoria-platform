@@ -49,6 +49,7 @@ export default async function handler(req, res) {
     const missingAvatar = !String(profile?.photo_url || '').trim();
     const missingProfile = !profile?.profile_complete || !String(profile?.display_name || '').trim() || !String(profile?.bio || '').trim();
     const incomplete = missingAvatar || missingProfile;
+    if (incomplete && !BREVO_KEY) return send(res, 503, { error: "Profile reminder email is unavailable." });
     if (incomplete && BREVO_KEY) {
       const firstName = assessment.name?.trim()?.split(' ')[0] || 'there';
       const designation = String(canonicalDesignationName(assessment.total_score) || '').replace(/[<>]/g, '');
