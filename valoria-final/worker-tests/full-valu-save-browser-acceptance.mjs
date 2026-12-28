@@ -16,7 +16,7 @@ const handoffToken = 'synthetic-handoff-token-not-valid-outside-this-test';
 const resumeToken = 'synthetic-resume-token-not-valid-outside-this-test';
 const sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const saved = { answers: {}, timings: [], current_question: 0 };
-const calls = { exchange: 0, restore: 0, save: 0, complete: 0, score: 0, link: 0, report: 0 };
+const calls = { exchange: 0, verify: 0, restore: 0, save: 0, complete: 0, score: 0, link: 0, report: 0 };
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
 
@@ -59,6 +59,19 @@ await page.route('**/api/**', async route => {
     return respond({
       ok: true,
       session_token: handoffToken,
+      identity: {
+        taster_id: identity.taster_id,
+        name: identity.name,
+        role: identity.role,
+        experience: identity.experience,
+      },
+    });
+  }
+  if (url.pathname.endsWith('/api/submit-assessment') && body.action === 'verify-handoff') {
+    calls.verify += 1;
+    assert.equal(body.handoff_token, handoffToken);
+    return respond({
+      ok: true,
       identity: {
         taster_id: identity.taster_id,
         name: identity.name,
@@ -149,6 +162,7 @@ try {
   assert.equal(Object.keys(saved.answers).length, 1, 'first answer must be persisted by the mocked server');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('.valu-option').first().waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(calls.verify, 1, 'refresh must revalidate the session token with the server');
   assert.equal(calls.restore, 2, 'refresh must perform an authenticated server restore');
   assert.equal(Object.keys(saved.answers).length, 1, 'resume must retain the saved answer');
   assert.equal(Number(await page.locator('[role="progressbar"]').getAttribute('aria-valuenow')) > 0, true,
