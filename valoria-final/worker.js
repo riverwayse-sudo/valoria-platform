@@ -127,6 +127,18 @@ export default {
 
     const route = API_HANDLERS.get(url.pathname);
     if (route) {
+      // Enforce runtime/database identity centrally before any privileged API
+      // write. This covers every mutating method plus scheduled GET writers.
+      const refusal = environmentGuard.blockedWrite(request, env);
+      if (refusal) {
+        console.error(JSON.stringify({
+          event: "environment_write_blocked",
+          method: request.method,
+          path: url.pathname,
+          reason: refusal.reason,
+        }));
+        return json(refusal.body, refusal.status);
+      }
       try {
         return route.nodeStyle ? await runNodeStyleHandler(route.handler, request) : await route.handler(request);
       } catch (error) {
