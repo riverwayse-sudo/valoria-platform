@@ -56,7 +56,8 @@ export default async function handler(req) {
   const stored = await getStoredAssessment(identity_hash);
   if (!stored) return json({ error: "No completed assessment found for this request." }, 403);
   if (stored.report_email_sent_at || stored.report_status === 'SENT') return json({ success: true, already_sent: true });
-  // The cron credential authorizes this internal route, but it must not be
+  // Staging acceptance branch: verify canonical recipient enforcement in isolation.
+// The cron credential authorizes this internal route, but it must not be
   // possible to redirect a participant report to a caller-supplied address.
   const canonicalEmail = String(stored.email || "").trim().toLowerCase();
   const requestedEmail = String(email || "").trim().toLowerCase();
