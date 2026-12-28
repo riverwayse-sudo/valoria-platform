@@ -78,8 +78,8 @@ async function findExistingAssessment(tasterId) {
   return (await response.json())?.[0] || null;
 }
 function createAssessmentIdentityHash() {
-  // identity_hash is a globally unique opaque assessment reference, not the
-  // deterministic name/role fingerprint used to verify the Taster snapshot.
+  // identity_hash is a globally unique opaque assessment reference. The
+  // participant's name and role are checked directly against the Taster snapshot.
   return `fp_${randomBytes(32).toString('hex')}`;
 }
 function existingResults(assessment) {
@@ -444,7 +444,6 @@ export default async function handler(req, res) {
   if (!Array.isArray(timings) || timings.length < 1 || timings.length > MAX_TIMINGS_LENGTH || timings.some(value => !Number.isFinite(value) || value < 0 || value > 86_400_000)) return json(res, 400, { error: 'Invalid formal assessment timings.' });
   if (!validateShuffleMap(shuffleMap) || Object.keys(shuffleMap).length > MAX_SHUFFLE_KEYS) return json(res, 400, { error: 'Invalid assessment presentation mapping.' });
 
-  const fingerprint = computeFingerprint(name, role);
   const completedAt = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
 
