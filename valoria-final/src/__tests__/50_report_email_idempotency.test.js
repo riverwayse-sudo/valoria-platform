@@ -201,6 +201,28 @@ describe("report email delivery idempotency", () => {
     });
   });
 
+  test("profile reminder does not mark delivery when Brevo is unavailable", async () => {
+    delete process.env.BREVO_API_KEY;
+    const calls = [];
+    global.fetch = jest.fn(async (url, options = {}) => {
+      const target = String(url);
+      calls.push({ url: target, options });
+      if (target.includes("/rest/v1/valu_assessments?")) {
+        return jsonResponse(200, [{ user_id: "user-1", name: "Test Participant", email: "participant@example.com", total_score: 62 }]);
+      }
+      if (target.includes("/rest/v1/users?")) return jsonResponse(200, [{ id: "user-1" }]);
+      if (target.includes("/rest/v1/professional_profiles?")) {
+        return jsonResponse(200, [{ id: "user-1", profile_complete: false, photo_url: null, display_name: "Test Participant", bio: "" }]);
+      }
+      throw new Error(`Unexpected fetch: ${target}`);
+    });
+
+    const { default: handler } = require("../../api/send-profile-reminder.js");
+    const response = await handler(request("/api/send-profile-reminder", { identity_hash: IDENTITY_HASH }));
+    expect(response.status).toBe(503);
+    expect(calls.some(call => call.options.method === "PATCH")).toBe(false);
+  });
+
   test("generation path holds its report lock through email delivery", () => {
     const fs = require("node:fs");
     const path = require("node:path");
