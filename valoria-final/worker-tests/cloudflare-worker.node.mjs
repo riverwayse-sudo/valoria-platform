@@ -78,6 +78,41 @@ test("known API paths execute their handler instead of falling through to static
   assert.deepEqual(env.seen, []);
 });
 
+test("report and transactional email endpoints are registered on the Cloudflare Worker", async () => {
+  const env = makeEnv();
+  for (const pathname of [
+    "/api/generate-and-send-report",
+    "/api/finalize-report",
+    "/api/send-email",
+    "/api/resend-confirmation",
+    "/api/send-profile-reminder",
+  ]) {
+    const response = await worker.fetch(
+      new Request("https://assessment.example" + pathname, { method: "GET" }),
+      env,
+    );
+    assert.equal(response.status, 405, pathname);
+    assert.ok((response.headers.get("content-type") || "").includes("application/json"), pathname);
+  }
+  assert.deepEqual(env.seen, []);
+});
+
+test("internal report and reminder send routes require cron authentication", async () => {
+  const env = makeEnv();
+  for (const pathname of ["/api/finalize-report", "/api/send-email", "/api/send-profile-reminder"]) {
+    const response = await worker.fetch(
+      new Request("https://assessment.example" + pathname, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }),
+      env,
+    );
+    assert.equal(response.status, 401, pathname);
+  }
+  assert.deepEqual(env.seen, []);
+});
+
 test("unknown API paths return JSON 404 and never fall through to the SPA", async () => {
   const env = makeEnv();
   const response = await worker.fetch(new Request("https://assessment.example/api/not-real"), env);
