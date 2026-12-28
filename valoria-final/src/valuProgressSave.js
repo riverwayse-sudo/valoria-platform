@@ -45,8 +45,9 @@ export async function saveProgress(payload, { apiBase, fetchImpl = fetch } = {})
     } catch (error) {
       // Authentication, ownership and validation failures are terminal. Only
       // retry transport failures and explicitly transient HTTP responses.
-      if (error?.message && !/^Failed to fetch$|^NetworkError$|^Load failed$/i.test(error.message)
-        && !/^Temporary save failure/.test(error.message)) throw error;
+      const transportFailure = error instanceof TypeError
+        || /^Failed to fetch$|^NetworkError$|^Load failed$|^fetch failed$/i.test(error?.message || '');
+      if (!transportFailure && !/^Temporary save failure/.test(error?.message || '')) throw error;
       lastError = error;
       if (attempt === maxAttempts - 1) break;
     }
