@@ -25,9 +25,13 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_M
   }
 }
 
-function getSiteOrigin() {
-  try { return new URL(process.env.SITE_ORIGIN || "https://valoriainstitute.com").origin; }
-  catch { return "https://valoriainstitute.com"; }
+function getRequestOrigin(req) {
+  const getHeader = (name) => req?.headers?.get?.(name) || req?.headers?.[name.toLowerCase()] || "";
+  const host = String(getHeader("host") || "").trim();
+  const proto = String(getHeader("x-forwarded-proto") || "https").split(",")[0].trim() || "https";
+  if (host) return `${proto}://${host}`;
+  try { return new URL(process.env.VALU_ASSESSMENT_ORIGIN || "https://assessment.valoriainstitute.com").origin; }
+  catch { return "https://assessment.valoriainstitute.com"; }
 }
 
 function isValidIdentityHash(value) {
@@ -82,8 +86,12 @@ async function patchAssessment(identityHash, body) {
   if (!res.ok) throw new Error("Failed to update report state");
 }
 
-async function saveAiReport(identityHash, report) { await patchAssessment(identityHash, { ai_report: report, report_status: "READY", report_locked_at: null, report_failure_code: null }); }
-async function markEmailPending(identityHash) { await patchAssessment(identityHash, { report_status: "EMAIL_PENDING", report_locked_at: null, report_failure_code: null }); }
+async function saveAiReport(identityHash, report) { await patchAssessment(identityHash, { ai_report: report, report_status: "READY", report_failure_code: null }); }
+async function markEmailPending(identityHash, releaseLock = false) {
+  const patch = { report_status: "EMAIL_PENDING", report_failure_code: null };
+  if (releaseLock) patch.report_locked_at = null;
+  await patchAssessment(identityHash, patch);
+}
 async function markEmailSent(identityHash) { await patchAssessment(identityHash, { report_email_sent_at: new Date().toISOString(), report_status: "SENT", report_locked_at: null, report_failure_code: null }); }
 async function markFailed(identityHash, failureCode) {
   try { await patchAssessment(identityHash, { report_status: "FAILED", report_locked_at: null, report_failure_code: failureCode }); }
@@ -150,8 +158,9 @@ Start directly with ## YOUR SCORE. No introduction before it.`;
   return data.content?.[0]?.text || null;
 }
 
-async function sendReportEmail(email, identityHash, reportText) {
-  const res = await fetchWithTimeout(`${getSiteOrigin()}/api/send-email`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${CRON_SECRET}` }, body: JSON.stringify({ email, identity_hash: identityHash, reportText }) });
+async function sendReportEmail(email, identityHash, reportText, requestOrigin) {
+  const origin = requestOrigin || "https://assessment.valoriainstitute.com";
+  const res = await fetchWithTimeout(`${origin.replace(/\/+$/, "")}/api/send-email`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${CRON_SECRET}` }, body: JSON.stringify({ email, identity_hash: identityHash, reportText }) });
   if (!res.ok) throw new Error("send-email failed");
 }
 
@@ -217,13 +226,16 @@ export default async function handler(req, res) {
       await saveAiReport(identity_hash, reportText);
     }
 
-    await markEmailPending(identity_hash);
     if (typeof assessment.email !== "string" || !assessment.email.trim()) {
       // Keep the canonical report available for identity reconciliation; do not
       // turn a valid report into a failed generation just because email is absent.
+      await markEmailPending(identity_hash, true);
       return res.status(200).json({ ok: true, reportReady: true, emailPending: true });
     }
-    await sendReportEmail(assessment.email.trim(), identity_hash, reportText);
+    // Keep the report claim lock through the provider send. markEmailSent or
+    // markFailed releases it after the outcome is known.
+    await markEmailPending(identity_hash);
+    await sendReportEmail(assessment.email.trim(), identity_hash, reportText, getRequestOrigin(req));
     await markEmailSent(identity_hash);
     return res.status(200).json({ ok: true, sent: true });
   } catch (err) {

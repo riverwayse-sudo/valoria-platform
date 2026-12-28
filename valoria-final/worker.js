@@ -7,6 +7,10 @@ import assessmentProgress from "./api/assessment-progress.js";
 import submitAssessment from "./api/submit-assessment.js";
 import linkAssessmentToTaster from "./api/link-assessment-to-taster.js";
 import generateAndSendReport from "./api/generate-and-send-report.js";
+import finalizeReport from "./api/finalize-report.js";
+import sendEmail from "./api/send-email.js";
+import resendConfirmation from "./api/resend-confirmation.js";
+import sendProfileReminder from "./api/send-profile-reminder.js";
 import { GET as processReadinessQueue } from "./api/process-readiness-queue.js";
 import sweepUnsentReports from "./api/sweep-unsent-reports.js";
 import reconciliationHealth from "./api/reconciliation-health.js";
@@ -20,7 +24,11 @@ const API_HANDLERS = new Map([
   ["/api/assessment-progress", { handler: assessmentProgress, nodeStyle: false }],
   ["/api/submit-assessment", { handler: submitAssessment, nodeStyle: true }],
   ["/api/link-assessment-to-taster", { handler: linkAssessmentToTaster, nodeStyle: true }],
-  ["/api/generate-and-send-report", { handler: generateAndSendReport, nodeStyle: false }],
+  ["/api/generate-and-send-report", { handler: generateAndSendReport, nodeStyle: true }],
+  ["/api/finalize-report", { handler: finalizeReport, nodeStyle: false }],
+  ["/api/send-email", { handler: sendEmail, nodeStyle: false }],
+  ["/api/resend-confirmation", { handler: resendConfirmation, nodeStyle: false }],
+  ["/api/send-profile-reminder", { handler: sendProfileReminder, nodeStyle: true }],
   ["/api/process-readiness-queue", { handler: processReadinessQueue, nodeStyle: false }],
   ["/api/sweep-unsent-reports", { handler: sweepUnsentReports, nodeStyle: false }],
   ["/api/reconciliation-health", { handler: reconciliationHealth, nodeStyle: true }],
@@ -50,6 +58,9 @@ async function toNodeRequest(request) {
   for (const [key, value] of request.headers.entries()) headers[key.toLowerCase()] = value;
   Object.defineProperty(headers, "get", { enumerable: false, value: (name) => request.headers.get(name) });
   const url = new URL(request.url);
+  headers.host = headers.host || url.host;
+  headers["x-forwarded-host"] = headers["x-forwarded-host"] || url.host;
+  headers["x-forwarded-proto"] = headers["x-forwarded-proto"] || url.protocol.replace(/:$/, "");
   const forwardedFor = request.headers.get("x-forwarded-for");
   const remoteAddress = request.headers.get("cf-connecting-ip")
     || (forwardedFor ? forwardedFor.split(",")[0].trim() : "unknown");
@@ -110,6 +121,41 @@ async function serveAssessmentAsset(request, env) {
 }
 
 export default {
+  scheduled(controller, env, ctx) {
+    const request = new Request("https://assessment.valoriainstitute.com/api/sweep-unsent-reports", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.CRON_SECRET || process.env.CRON_SECRET || ""}` },
+    });
+    const refusal = blockedWrite(request, env);
+    if (refusal) {
+      console.error(JSON.stringify({
+        event: "scheduled_report_sweep_blocked",
+        cron: controller?.cron || null,
+        reason: refusal.reason,
+      }));
+      return;
+    }
+    const task = (async () => {
+      try {
+        const response = await sweepUnsentReports(request);
+        const result = await response.json().catch(() => ({}));
+        const processed = Array.isArray(result.results)
+          ? result.results.reduce((sum, job) => sum + (Array.isArray(job.rows) ? job.rows.length : 0), 0)
+          : 0;
+        console.log(JSON.stringify({
+          event: "scheduled_report_sweep_finished",
+          cron: controller?.cron || null,
+          status: response.status,
+          jobs: Array.isArray(result.results) ? result.results.length : 0,
+          processed,
+        }));
+      } catch (error) {
+        console.error("[valoria-scheduled] report sweep failed", { name: error?.name || "Error" });
+      }
+    })();
+    if (ctx?.waitUntil) ctx.waitUntil(task);
+    else return task;
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
 
