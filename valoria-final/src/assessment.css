@@ -482,3 +482,43 @@ button.valu-option:disabled { cursor: default; }
   align-items: center !important;
   justify-content: center !important;
 }
+
+
+/* Responsive interaction targets: exclude answer choices, which have their own
+   50px+ sizing contract. Keep account actions and form controls reachable. */
+#root button:not(.valu-option),
+#root [role="button"]:not(.valu-option),
+#root a[role="button"],
+#root .vi-button {
+  box-sizing: border-box;
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  padding-block: 10px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#root input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+#root select,
+#root textarea {
+  box-sizing: border-box;
+  min-height: 48px;
+  max-width: 100%;
+}
+#root .valu-account-entry-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+}
+@media (max-width: 640px) {
+  #root .valu-account-entry-primary {
+    width: 100% !important;
+  }
+  .valu-assessment-page .valu-full-footer > :is(button, a),
+  .valu-assessment-page .valu-assessment-actions > :is(button, a) {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
