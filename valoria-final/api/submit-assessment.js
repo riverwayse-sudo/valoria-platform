@@ -526,7 +526,7 @@ export default async function handler(req, res) {
         try {
           const existing = await findExistingAssessment(tasterId);
           if (existing && existing.user_id === resolvedUserId && existing.taster_id === tasterId && existing.completed_at && existing.assessment_version === FULL_ASSESSMENT_VERSION) {
-            return json(res, 200, { identity_hash: fingerprint, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
+            return json(res, 200, { identity_hash: existing.identity_hash, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
           }
         } catch (lookupError) {
           console.error('submit-assessment: duplicate recovery lookup failed', lookupError?.message || lookupError);
