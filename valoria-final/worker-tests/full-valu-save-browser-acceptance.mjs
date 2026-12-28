@@ -14,7 +14,7 @@ const identity = {
 };
 const handoffToken = 'synthetic-handoff-token-not-valid-outside-this-test';
 const resumeToken = 'synthetic-resume-token-not-valid-outside-this-test';
-const sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+let sessionId = null; // The application creates this UUID when the first progress session starts.
 const saved = { answers: {}, timings: [], current_question: 0 };
 const calls = { exchange: 0, verify: 0, restore: 0, save: 0, complete: 0, score: 0, link: 0, report: 0 };
 const browser = await chromium.launch({ headless: true });
@@ -101,7 +101,10 @@ await page.route('**/api/**', async route => {
     calls.save += 1;
     assert.equal(body.handoff_token, handoffToken);
     assert.equal(body.taster_id, identity.taster_id);
-    assert.equal(body.session_id, sessionId);
+    assert.match(body.session_id || '', /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      'application must create a valid progress-session UUID');
+    if (sessionId === null) sessionId = body.session_id;
+    assert.equal(body.session_id, sessionId, 'the same progress session must be used for subsequent saves');
     assert.ok(body.answers && typeof body.answers === 'object');
     saved.answers = { ...body.answers };
     saved.timings = Array.isArray(body.timings) ? [...body.timings] : [];
