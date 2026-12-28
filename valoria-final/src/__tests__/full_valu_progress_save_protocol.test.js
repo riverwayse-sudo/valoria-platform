@@ -15,6 +15,14 @@ describe('full VALU progress-save protocol', () => {
     expect(source).toContain('if (data.resume_token) resumeTokenRef.current = data.resume_token');
   });
 
+  it('only confirms saved progress after the server acknowledges the checkpoint', () => {
+    expect(source).toContain("setProgressSaveStatus('saved')");
+    expect(source).toContain("Your latest responses have been saved to your Valoria account.");
+    expect(source).toContain("Your latest responses are not confirmed as saved.");
+    expect(source).not.toContain("Your responses are saved automatically.");
+    expect(source).toContain("CHECKING YOUR SAVED PROGRESS…");
+  });
+
   it('retries only transient failures with bounded backoff', () => {
     expect(source).toContain('const maxAttempts = 4');
     expect(source).toContain('res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500');
