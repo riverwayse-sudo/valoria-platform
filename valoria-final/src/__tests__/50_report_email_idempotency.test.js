@@ -84,7 +84,8 @@ describe("report email delivery idempotency", () => {
         name: "Test Participant",
         role: "Director",
         report_token: REPORT_TOKEN,
-        report_email_sent_at: "2026-12-28T10:00:00.000Z",
+        report_email_sent_at: null,
+        report_status: "SENT",
       }]);
     });
 
