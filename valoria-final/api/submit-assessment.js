@@ -6,7 +6,6 @@
 import { computeResults } from '../src/scoringEngine.js';
 import { canonicalDesignationName } from './_canonicalDesignation.js';
 import { QUESTIONS } from '../src/questions.js';
-import { computeFingerprint } from '../src/lockEngine.js';
 import { verifyValuHandoffTokenEdge } from '../lib/valu-handoff-token-edge.js';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 
