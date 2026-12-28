@@ -121,6 +121,41 @@ async function serveAssessmentAsset(request, env) {
 }
 
 export default {
+  scheduled(controller, env, ctx) {
+    const request = new Request("https://assessment.valoriainstitute.com/api/sweep-unsent-reports", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.CRON_SECRET || process.env.CRON_SECRET || ""}` },
+    });
+    const refusal = blockedWrite(request, env);
+    if (refusal) {
+      console.error(JSON.stringify({
+        event: "scheduled_report_sweep_blocked",
+        cron: controller?.cron || null,
+        reason: refusal.reason,
+      }));
+      return;
+    }
+    const task = (async () => {
+      try {
+        const response = await sweepUnsentReports(request);
+        const result = await response.json().catch(() => ({}));
+        const processed = Array.isArray(result.results)
+          ? result.results.reduce((sum, job) => sum + (Array.isArray(job.rows) ? job.rows.length : 0), 0)
+          : 0;
+        console.log(JSON.stringify({
+          event: "scheduled_report_sweep_finished",
+          cron: controller?.cron || null,
+          status: response.status,
+          jobs: Array.isArray(result.results) ? result.results.length : 0,
+          processed,
+        }));
+      } catch (error) {
+        console.error("[valoria-scheduled] report sweep failed", { name: error?.name || "Error" });
+      }
+    })();
+    if (ctx?.waitUntil) ctx.waitUntil(task);
+    else return task;
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
 
