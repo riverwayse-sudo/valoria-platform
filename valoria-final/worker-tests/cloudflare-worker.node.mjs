@@ -6,6 +6,7 @@ process.env.VALU_PREVIEW_ASSESSMENT_ORIGIN = "https://assessment-staging.valoria
 process.env.SUPABASE_URL = "https://staging-db.invalid";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-only-service-role-key";
 process.env.CRON_SECRET = "test-only-cron-secret";
+process.env.ANTHROPIC_API_KEY = "test-only-anthropic-key";
 const { default: worker } = await import("../worker.js");
 
 function makeEnv() {
@@ -250,4 +251,47 @@ test("assessment app is never indexed and production analytics is disabled in st
   const main = readFileSync(new URL("../src/main.jsx", import.meta.url), "utf8");
   assert.match(main, /import\.meta\.env\.PROD/);
   assert.match(main, /if \(!import\.meta\.env\.PROD \|\| isPreview\) return/);
+});
+
+
+test("report pipeline endpoints are registered in the Cloudflare Worker", async () => {
+  const env = makeEnv();
+  const cases = [
+    ["/api/generate-and-send-report", "POST", { Authorization: "Bearer test-only-cron-secret", "Content-Type": "application/json" }, "{}"],
+    ["/api/send-email", "POST", { "Content-Type": "application/json" }, "{}"],
+    ["/api/finalize-report", "POST", { "Content-Type": "application/json" }, "{}"],
+    ["/api/resend-confirmation", "GET", {}, undefined],
+    ["/api/send-profile-reminder", "POST", { "Content-Type": "application/json" }, "{}"],
+  ];
+  const expected = [400, 401, 401, 405, 401];
+  for (let i = 0; i < cases.length; i += 1) {
+    const [pathname, method, headers, body] = cases[i];
+    const response = await worker.fetch(new Request("https://assessment.example" + pathname, {
+      method, headers, ...(body === undefined ? {} : { body }),
+    }), env);
+    assert.equal(response.status, expected[i], pathname);
+    assert.ok((response.headers.get("content-type") || "").includes("application/json") || response.status === 405, pathname);
+  }
+  assert.deepEqual(env.seen, []);
+});
+
+test("report pipeline writes are blocked in preview before dispatch", async () => {
+  const env = makeEnv();
+  env.VALU_RUNTIME_ENV = "preview";
+  for (const pathname of [
+    "/api/generate-and-send-report",
+    "/api/send-email",
+    "/api/finalize-report",
+    "/api/resend-confirmation",
+    "/api/send-profile-reminder",
+  ]) {
+    const response = await worker.fetch(new Request("https://assessment.example" + pathname, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer test-only-cron-secret" },
+      body: "{}",
+    }), env);
+    assert.equal(response.status, 503, pathname);
+    assert.match(await response.text(), /temporarily unavailable/i);
+  }
+  assert.deepEqual(env.seen, []);
 });
