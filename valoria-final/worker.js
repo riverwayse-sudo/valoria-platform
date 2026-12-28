@@ -58,6 +58,9 @@ async function toNodeRequest(request) {
   for (const [key, value] of request.headers.entries()) headers[key.toLowerCase()] = value;
   Object.defineProperty(headers, "get", { enumerable: false, value: (name) => request.headers.get(name) });
   const url = new URL(request.url);
+  headers.host = headers.host || url.host;
+  headers["x-forwarded-host"] = headers["x-forwarded-host"] || url.host;
+  headers["x-forwarded-proto"] = headers["x-forwarded-proto"] || url.protocol.replace(/:$/, "");
   const forwardedFor = request.headers.get("x-forwarded-for");
   const remoteAddress = request.headers.get("cf-connecting-ip")
     || (forwardedFor ? forwardedFor.split(",")[0].trim() : "unknown");
