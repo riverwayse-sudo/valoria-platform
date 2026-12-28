@@ -327,9 +327,9 @@ test("report generation sends through the same Cloudflare Worker origin", async 
   ].join("\n");
   globalThis.fetch = async (input, options = {}) => {
     const url = String(input);
-    calls.push({ url, method: options.method || "GET", body: options.body || null });
+    calls.push({ url, method: options.method || "GET", body: options.body || null, headers: options.headers || {} });
     if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test") && options.method === "PATCH") {
-      return new Response(null, { status: 204 });
+      return Response.json([{ id: "assessment-1" }]);
     }
     if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test")) {
       return Response.json([{
@@ -367,7 +367,9 @@ test("report generation sends through the same Cloudflare Worker origin", async 
     assert.ok(emailCall, "report generator must call the email handler");
     assert.equal(emailCall.url, "https://assessment.example/api/send-email");
     assert.equal(emailCall.method, "POST");
-    assert.equal(calls.filter(call => call.method === "PATCH").length, 2);
+    const patches = calls.filter(call => call.method === "PATCH");
+    assert.equal(patches.length, 2);
+    assert.ok(patches.every(call => call.headers?.Prefer === "return=representation"));
   } finally {
     globalThis.fetch = originalFetch;
   }
