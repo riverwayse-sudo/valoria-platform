@@ -196,6 +196,12 @@ export default function FullVALUAssessment() {
   const question = QUESTIONS[ASSESSMENT_ORDER[current]];
   const answeredTotal = Object.keys(answers).length;
   const progress = Math.round((answeredTotal / TOTAL_QUESTIONS) * 100);
+  const progressSaveMessage = ({
+    checking: 'CHECKING YOUR SAVED PROGRESS…',
+    saving: 'SAVING YOUR LATEST RESPONSE…',
+    saved: 'YOUR RESPONSES ARE SAVED TO YOUR ACCOUNT',
+    failed: 'SAVE NOT CONFIRMED — RETRY REQUIRED',
+  })[progressSaveStatus] || 'CHECKING YOUR SAVED PROGRESS…';
   // Experience is assessment metadata, not an authentication prerequisite.
   // Legacy snapshots may omit it or use an older label; let the participant
   // confirm a supported band instead of blocking the assessment shell.
@@ -696,7 +702,7 @@ export default function FullVALUAssessment() {
       <VALUAssessmentJourney stage="full" />
       <div className="valu-full-heading">
         <div><div style={S.eyebrow}>YOUR VALU INDEX</div><p className="valu-full-prompt">A considered view of your professional capability.</p></div>
-        <span className="valu-full-save" role="status" aria-live="polite"><span aria-hidden="true">{progressSaveStatus === 'saved' ? '✓' : progressSaveStatus === 'failed' ? '!' : '…'}</span> {progressSaveStatus === 'saved' ? 'YOUR PROGRESS IS SAVED' : progressSaveStatus === 'failed' ? 'SAVE ISSUE — CHECK MESSAGE BELOW' : 'SAVING YOUR PROGRESS…'}</span>
+        <span className="valu-full-save" role="status" aria-live="polite"><span aria-hidden="true">{progressSaveStatus === 'saved' ? '✓' : progressSaveStatus === 'failed' ? '!' : '…'}</span> {progressSaveMessage}</span>
       </div>
       <div className="valu-full-progress" role="progressbar" aria-label="Assessment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress}><div style={{...S.progressFill,width:`${progress}%`}} /></div>
       <div className="valu-full-context"><span>{question.cluster} · {CLUSTER_NAMES[question.cluster]}</span><span>SELECT THE RESPONSE THAT BEST REFLECTS YOU</span></div>
@@ -707,7 +713,7 @@ export default function FullVALUAssessment() {
       {progressSaveError && <div style={S.error} role="alert">{progressSaveError} Your answers remain on this device while this page stays open. <button type="button" onClick={()=>persistCheckpoint(answers,timings,current)} style={S.dismiss}>RETRY SAVE</button></div>}
       <div className="valu-full-footer">
         {current>0?<button type="button" className="valu-assessment-back" disabled={saving} onClick={()=>{setCurrent(value=>Math.max(0,value-1));setStartedAt(Date.now());}}>← REVIEW PREVIOUS RESPONSE</button>:<span />}
-        <span>Your responses are saved automatically.</span>
+        <span>{progressSaveStatus === 'saved' ? 'Your latest responses have been saved to your Valoria account.' : progressSaveStatus === 'failed' ? 'Your latest responses are not confirmed as saved. Use Retry Save above.' : progressSaveStatus === 'saving' ? 'Saving your latest response to your Valoria account…' : 'Checking your saved progress…'}</span>
       </div>
       {current === ASSESSMENT_ORDER.length - 1 && <button type="button" className="vi-submit-morph" data-state={saving ? 'loading' : 'idle'} aria-busy={saving} aria-live="polite" onClick={submitAssessment} disabled={saving || !Object.prototype.hasOwnProperty.call(answers, ASSESSMENT_ORDER[ASSESSMENT_ORDER.length - 1])} style={{...S.button,opacity:(saving || !Object.prototype.hasOwnProperty.call(answers, ASSESSMENT_ORDER[ASSESSMENT_ORDER.length - 1]))?.55:1,cursor:saving?'wait':'pointer'}}>{saving?'SUBMITTING YOUR VALU INDEX…':'SUBMIT VALU INDEX →'}</button>}
       {error && <div style={S.error}>{error}<button onClick={()=>setError('')} style={S.dismiss}>Dismiss</button></div>}
