@@ -24,6 +24,15 @@ await context.addInitScript(({ token, identity }) => {
 }, { token: handoffToken, identity });
 const page = await context.newPage();
 const pageErrors = [];
+const externalRequests = [];
+await context.route('**/*', async route => {
+  const requestURL = new URL(route.request().url());
+  if (requestURL.origin !== origin) {
+    externalRequests.push(requestURL.href);
+    return route.abort();
+  }
+  return route.continue();
+});
 page.on('pageerror', error => pageErrors.push(error.message));
 
 await page.route('**/api/**', async route => {
@@ -137,8 +146,10 @@ try {
   assert.equal(calls.complete, 1, 'server-confirmed completion must be called once');
   assert.equal(calls.score, 1, 'scoring endpoint must be called once');
   assert.equal(calls.link, 1, 'assessment-to-Taster linking must be confirmed before results render');
+  await page.getByText(/Your VALU report is ready/i).waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(calls.report, 1, 'report generation should start after result display');
   assert.equal(pageErrors.length, 0, pageErrors.join('; '));
+  assert.deepEqual(externalRequests, [], 'isolated acceptance must not make external network requests');
 
   console.log(JSON.stringify({
     passed: true,
@@ -154,6 +165,7 @@ try {
     calls,
     answerCount: Object.keys(saved.answers).length,
     browserErrors: pageErrors,
+    blockedExternalRequests: externalRequests,
   }, null, 2));
 } finally {
   await context.close();
