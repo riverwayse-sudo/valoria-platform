@@ -8,7 +8,7 @@ import { canonicalDesignationName } from './_canonicalDesignation.js';
 import { QUESTIONS } from '../src/questions.js';
 import { computeFingerprint } from '../src/lockEngine.js';
 import { verifyValuHandoffTokenEdge } from '../lib/valu-handoff-token-edge.js';
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -488,6 +488,7 @@ export default async function handler(req, res) {
     skill_scores: results.skillScores, completed_at: completedAt, expires_at: expiresAt, ai_report: null,
     taster_id: tasterId, user_id: resolvedUserId, email: resolvedEmail,
     answers: completeAnswers, timings, shuffle_map: shuffleMap, assessment_version: FULL_ASSESSMENT_VERSION,
+    report_token: randomUUID(),
   };
 
   try {
