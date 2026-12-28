@@ -5,3 +5,6 @@ dist
 
 .vercel
 .env*.local
+
+# Scratch database used by the migration verifier
+.pglite-verify/
