@@ -35,6 +35,7 @@ function handoffToken(userId = USER_ID, tasterId = TASTER_ID, ttlSeconds = 3600)
   const now = Math.floor(Date.now() / 1000);
   const payload = {
     v: 1,
+    typ: "assessment_session",
     aud: "valu-full-assessment",
     sub: userId,
     taster_id: tasterId,
