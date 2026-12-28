@@ -540,6 +540,10 @@ export default async function handler(req, res) {
 
   const insertedRows = await insertRes.json().catch(() => []);
   const inserted = Array.isArray(insertedRows) ? insertedRows[0] : null;
+  if (!inserted?.identity_hash || !/^fp_[a-z0-9]{1,128}$/i.test(inserted.identity_hash)) {
+    console.error('submit-assessment: saved assessment did not return an opaque identity reference');
+    return json(res, 502, { error: 'Your result was saved, but assessment access could not be confirmed. Please retry or contact support.' });
+  }
   if (!inserted?.report_token) {
     console.error('submit-assessment: saved assessment did not return a report token');
     return json(res, 502, { error: 'Your result was saved, but report access could not be confirmed. Please retry or contact support.' });
