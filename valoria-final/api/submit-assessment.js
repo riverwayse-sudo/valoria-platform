@@ -68,8 +68,6 @@ async function consumeRateLimit(ip) {
 async function findExistingAssessment(tasterId) {
   const params = new URLSearchParams({
     taster_id: `eq.${tasterId}`,
-    identity_hash: `eq.${fingerprint}`,
-    assessment_version: `eq.${FULL_ASSESSMENT_VERSION}`,
     select: 'id,user_id,taster_id,identity_hash,assessment_version,total_score,designation,cluster_scores,skill_scores,completed_at,report_token',
     limit: '1',
   });
