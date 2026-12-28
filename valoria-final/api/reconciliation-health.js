@@ -66,7 +66,7 @@ async function countPendingReportEmails() {
   });
   if (!response.ok) throw new Error("Pending report email count could not be loaded");
   const contentRange = response.headers.get("content-range") || "";
-  const match = contentRange.match(/\\/(\\d+|\\*)$/);
+  const match = contentRange.match(/\/(\d+|\*)$/);
   if (!match || match[1] === "*") throw new Error("Pending report email count unavailable");
   return Number(match[1]);
 }
