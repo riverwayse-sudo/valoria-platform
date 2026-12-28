@@ -239,7 +239,9 @@ describe("Assessment integrity contracts", () => {
 
   test("completed full assessment submission is idempotent for the same verified owner and snapshot", () => {
     const source = readApi("submit-assessment.js");
-    expect(source).toContain("findExistingAssessment(tasterId, fingerprint)");
+    expect(source).toContain("findExistingAssessment(tasterId)");
+    expect(source).toContain("taster_id: `eq.${tasterId}`");
+    expect(source).not.toContain("identity_hash: `eq.${fingerprint}`");
     expect(source).toContain("alreadyCompleted: true");
     expect(source).toContain("report_token: existing.report_token");
     expect(source).toContain("report_token: inserted.report_token");
@@ -317,7 +319,10 @@ describe("Assessment integrity contracts", () => {
 
   test("submission cannot overwrite an existing identity assessment", () => {
     const source = readApi("submit-assessment.js");
-    expect(source).toContain("computeFingerprint");
+    expect(source).toContain("createAssessmentIdentityHash");
+    expect(source).toContain("randomBytes(32).toString('hex')");
+    expect(source).toContain("taster_id: `eq.${tasterId}`");
+    expect(source).not.toContain("identity_hash: `eq.${fingerprint}`");
     expect(source).not.toContain("resolution=merge-duplicates");
     expect(source).toContain("status === 409");
   });

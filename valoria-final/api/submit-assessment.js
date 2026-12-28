@@ -6,7 +6,6 @@
 import { computeResults } from '../src/scoringEngine.js';
 import { canonicalDesignationName } from './_canonicalDesignation.js';
 import { QUESTIONS } from '../src/questions.js';
-import { computeFingerprint } from '../src/lockEngine.js';
 import { verifyValuHandoffTokenEdge } from '../lib/valu-handoff-token-edge.js';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 
@@ -65,12 +64,10 @@ async function consumeRateLimit(ip) {
   return Array.isArray(result) ? result[0] : result;
 }
 
-async function findExistingAssessment(tasterId, fingerprint) {
+async function findExistingAssessment(tasterId) {
   const params = new URLSearchParams({
     taster_id: `eq.${tasterId}`,
-    identity_hash: `eq.${fingerprint}`,
-    assessment_version: `eq.${FULL_ASSESSMENT_VERSION}`,
-    select: 'id,user_id,taster_id,total_score,designation,cluster_scores,skill_scores,completed_at,report_token',
+    select: 'id,user_id,taster_id,identity_hash,assessment_version,total_score,designation,cluster_scores,skill_scores,completed_at,report_token',
     limit: '1',
   });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/valu_assessments?${params}`, {
@@ -78,6 +75,11 @@ async function findExistingAssessment(tasterId, fingerprint) {
   });
   if (!response.ok) throw new Error('Could not verify an existing assessment.');
   return (await response.json())?.[0] || null;
+}
+function createAssessmentIdentityHash() {
+  // identity_hash is a globally unique opaque assessment reference. The
+  // participant's name and role are checked directly against the Taster snapshot.
+  return `fp_${randomBytes(32).toString('hex')}`;
 }
 function existingResults(assessment) {
   const designation = canonicalDesignationName(assessment.total_score);
@@ -441,7 +443,6 @@ export default async function handler(req, res) {
   if (!Array.isArray(timings) || timings.length < 1 || timings.length > MAX_TIMINGS_LENGTH || timings.some(value => !Number.isFinite(value) || value < 0 || value > 86_400_000)) return json(res, 400, { error: 'Invalid formal assessment timings.' });
   if (!validateShuffleMap(shuffleMap) || Object.keys(shuffleMap).length > MAX_SHUFFLE_KEYS) return json(res, 400, { error: 'Invalid assessment presentation mapping.' });
 
-  const fingerprint = computeFingerprint(name, role);
   const completedAt = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -481,9 +482,10 @@ export default async function handler(req, res) {
   try { results = computeResults(completeAnswers, timings, shuffleMap, QUESTIONS); }
   catch (err) { console.error('submit-assessment: scoring failed', err); return json(res, 400, { error: 'Could not score this submission.' }); }
 
+  const assessmentIdentityHash = createAssessmentIdentityHash();
   const row = {
     name: name.trim(), role: role.trim(), experience,
-    identity_hash: fingerprint, total_score: results.valuIndex,
+    identity_hash: assessmentIdentityHash, total_score: results.valuIndex,
     designation: results.desig?.name || '', cluster_scores: results.clusterScores,
     skill_scores: results.skillScores, completed_at: completedAt, expires_at: expiresAt, ai_report: null,
     taster_id: tasterId, user_id: resolvedUserId, email: resolvedEmail,
@@ -491,12 +493,15 @@ export default async function handler(req, res) {
   };
 
   try {
-    const existing = await findExistingAssessment(tasterId, fingerprint);
+    const existing = await findExistingAssessment(tasterId);
     if (existing) {
       if (existing.user_id !== resolvedUserId || existing.taster_id !== tasterId || !existing.completed_at) {
-        return json(res, 409, { error: 'An assessment record exists for this identity but its ownership/link state needs manual review.' });
+        return json(res, 409, { error: 'A full assessment already exists for this Taster snapshot, but its ownership or completion state needs manual review.' });
       }
-      return json(res, 200, { identity_hash: fingerprint, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
+      if (existing.assessment_version !== FULL_ASSESSMENT_VERSION) {
+        return json(res, 409, { error: 'This Taster snapshot already has a full assessment under a different assessment version. Contact Valoria support before retrying.' });
+      }
+      return json(res, 200, { identity_hash: existing.identity_hash, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
     }
   } catch (err) {
     console.error('submit-assessment: existing assessment check failed', err?.message || err);
@@ -517,14 +522,14 @@ export default async function handler(req, res) {
       console.error('submit-assessment: insert failed', insertRes.status, err);
       if (insertRes.status === 409) {
         try {
-          const existing = await findExistingAssessment(tasterId, fingerprint);
-          if (existing && existing.user_id === resolvedUserId && existing.taster_id === tasterId && existing.completed_at) {
-            return json(res, 200, { identity_hash: fingerprint, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
+          const existing = await findExistingAssessment(tasterId);
+          if (existing && existing.user_id === resolvedUserId && existing.taster_id === tasterId && existing.completed_at && existing.assessment_version === FULL_ASSESSMENT_VERSION) {
+            return json(res, 200, { identity_hash: existing.identity_hash, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
           }
         } catch (lookupError) {
           console.error('submit-assessment: duplicate recovery lookup failed', lookupError?.message || lookupError);
         }
-        return json(res, 409, { error: 'An assessment already exists for this identity but could not be safely resumed. Contact Valoria support.' });
+        return json(res, 409, { error: 'A full assessment already exists for this Taster snapshot but could not be safely resumed. Contact Valoria support.' });
       }
       return json(res, 502, { error: 'Could not save your result. Please try again.' });
     }
@@ -535,9 +540,13 @@ export default async function handler(req, res) {
 
   const insertedRows = await insertRes.json().catch(() => []);
   const inserted = Array.isArray(insertedRows) ? insertedRows[0] : null;
+  if (!inserted?.identity_hash || !/^fp_[a-z0-9]{1,128}$/i.test(inserted.identity_hash)) {
+    console.error('submit-assessment: saved assessment did not return an opaque identity reference');
+    return json(res, 502, { error: 'Your result was saved, but report access could not be confirmed. Please retry or contact support.' });
+  }
   if (!inserted?.report_token) {
     console.error('submit-assessment: saved assessment did not return a report token');
     return json(res, 502, { error: 'Your result was saved, but report access could not be confirmed. Please retry or contact support.' });
   }
-  return json(res, 200, { identity_hash: fingerprint, report_token: inserted.report_token, results });
+  return json(res, 200, { identity_hash: inserted.identity_hash, report_token: inserted.report_token, results });
 }

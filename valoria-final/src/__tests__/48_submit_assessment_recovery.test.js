@@ -19,6 +19,7 @@ const SERVICE_ROLE = "service-role-key";
 const TASTER_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const REPORT_TOKEN = "33333333-3333-4333-8333-333333333333";
+const CURRENT_VERSION = "FULL_VALU_V2_SEPARATE_TASTER";
 
 function handoffToken(sub, tasterId) {
   const now = Math.floor(Date.now() / 1000);
@@ -84,11 +85,11 @@ function installStatefulFetch() {
       if (options.method === "POST") {
         db.inserts += 1;
         db.rows.push({
-          id: "row-1", user_id: USER_ID, taster_id: TASTER_ID, total_score: 71,
-          designation: "Emerging Force", cluster_scores: {}, skill_scores: {},
+          id: "row-1", user_id: USER_ID, taster_id: TASTER_ID, identity_hash: "fp_stateful", assessment_version: CURRENT_VERSION, total_score: 71,
+          designation: "Emerging Force", cluster_scores: {}, skill_scores: {}, assessment_version: CURRENT_VERSION,
           completed_at: "2026-10-25T09:00:00.000Z", report_token: REPORT_TOKEN,
         });
-        return jsonResponse(201, [{ identity_hash: "abc", report_token: REPORT_TOKEN }]);
+        return jsonResponse(201, [{ identity_hash: "fp_stateful", report_token: REPORT_TOKEN }]);
       }
       return jsonResponse(200, db.rows.slice(0, 1));
     }
