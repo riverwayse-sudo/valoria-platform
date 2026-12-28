@@ -12,6 +12,11 @@ function makeEnv() {
   const seen = [];
   return {
     seen,
+    VALU_RUNTIME_ENV: "staging",
+    VALU_EXPECTED_SUPABASE_PROJECT_REF: "yccxgjdqworgcbircnvn",
+    VALU_PRODUCTION_SUPABASE_PROJECT_REF: "sbkgpisgkuhbalsxqkdr",
+    VALU_STAGING_SUPABASE_PROJECT_REF: "yccxgjdqworgcbircnvn",
+    SUPABASE_URL: "https://yccxgjdqworgcbircnvn.supabase.co",
     ASSETS: {
       async fetch(request) {
         const url = new URL(request.url);

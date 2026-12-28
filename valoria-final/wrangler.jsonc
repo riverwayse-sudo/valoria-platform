@@ -17,6 +17,12 @@
       "/assets/*"
     ]
   },
+  "vars": {
+    "VALU_RUNTIME_ENV": "production",
+    "VALU_EXPECTED_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",
+    "VALU_PRODUCTION_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",
+    "VALU_STAGING_SUPABASE_PROJECT_REF": "yccxgjdqworgcbircnvn"
+  },
   "observability": {
     "enabled": true,
     "headSamplingRate": 0.1,
@@ -32,13 +38,18 @@
       "VALU_STAGING_API_ENABLED": "1",
       "VALU_PREVIEW_SITE_ORIGIN": "https://staging.valoriainstitute.com",
       "VALU_PREVIEW_ASSESSMENT_ORIGIN": "https://assessment-staging.valoriainstitute.com",
-      "VALORIA_SITE_URL": "https://staging.valoriainstitute.com"
+      "VALORIA_SITE_URL": "https://staging.valoriainstitute.com",
+      "VALU_RUNTIME_ENV": "preview"
     }
   },
   "env": {
     "staging": {
       "name": "valoria-staging-assessment",
       "vars": {
+        "VALU_RUNTIME_ENV": "staging",
+        "VALU_EXPECTED_SUPABASE_PROJECT_REF": "yccxgjdqworgcbircnvn",
+        "VALU_PRODUCTION_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",
+        "VALU_STAGING_SUPABASE_PROJECT_REF": "yccxgjdqworgcbircnvn",
         "SUPABASE_URL": "https://yccxgjdqworgcbircnvn.supabase.co",
         "VALU_PREVIEW": "1",
         "VALU_STAGING_API_ENABLED": "1",
