@@ -3,7 +3,23 @@
 -- and Valoria-admin access while reducing duplicate policy evaluation for authenticated users.
 
 -- opportunities:
--- The public SELECT policy already includes created_by/admin visibility.
+-- Fold employer ownership into the existing public SELECT policy before removing
+-- the employer ALL policy. This preserves employer_id-based visibility for private
+-- and unpublished opportunities even when the employer did not create the row.
+drop policy if exists opportunities_public_read on public.opportunities;
+create policy opportunities_public_read
+  on public.opportunities for select to public
+  using (
+    (
+      status = 'published'
+      and (closing_at is null or closing_at > now())
+      and access_level = 'public'
+    )
+    or employer_id = (select auth.uid())
+    or created_by = (select auth.uid())
+    or is_valoria_admin()
+  );
+
 -- Replace the ALL policy with write-only policies so authenticated SELECT is evaluated once.
 drop policy if exists employer_opportunity_owner on public.opportunities;
 
