@@ -202,7 +202,7 @@ describe("report email delivery idempotency", () => {
   });
 
   test("profile reminder does not mark delivery when Brevo is unavailable", async () => {
-    delete process.env.BREVO_API_KEY;
+    delete process.env.RESEND_API_KEY;
     const calls = [];
     global.fetch = jest.fn(async (url, options = {}) => {
       const target = String(url);
@@ -221,6 +221,46 @@ describe("report email delivery idempotency", () => {
     const response = await handler(request("/api/send-profile-reminder", { identity_hash: IDENTITY_HASH }));
     expect(response.status).toBe(503);
     expect(calls.some(call => call.options.method === "PATCH")).toBe(false);
+  });
+
+  test("profile reminders use Resend with a stable report reference", async () => {
+    const calls = [];
+    global.fetch = jest.fn(async (url, options = {}) => {
+      const target = String(url);
+      calls.push({ url: target, options });
+      if (target.includes("/rest/v1/valu_assessments?")) {
+        return jsonResponse(200, [{
+          user_id: "user-1",
+          name: "Test Participant",
+          email: "participant@example.com",
+          total_score: 62,
+          report_token: REPORT_TOKEN,
+          profile_reminder_sent_at: null,
+        }]);
+      }
+      if (target.includes("/rest/v1/users?")) return jsonResponse(200, [{ id: "user-1" }]);
+      if (target.includes("/rest/v1/professional_profiles?")) {
+        return jsonResponse(200, [{ id: "user-1", profile_complete: false, photo_url: null, display_name: "Test Participant", bio: "" }]);
+      }
+      if (target.includes("api.resend.com/emails")) return jsonResponse(200, { id: "re_profile_123" });
+      if (options.method === "PATCH") return new Response(null, { status: 204 });
+      throw new Error(`Unexpected fetch: ${target}`);
+    });
+
+    const { default: handler } = require("../../api/send-profile-reminder.js");
+    const response = await handler(request("/api/send-profile-reminder", { identity_hash: IDENTITY_HASH }));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.reminded).toBe(true);
+
+    const resendCall = calls.find(call => call.url.includes("api.resend.com/emails"));
+    expect(resendCall.options.headers["Idempotency-Key"]).toBe(`valoria-profile-reminder-${REPORT_TOKEN}`);
+    const payload = JSON.parse(resendCall.options.body);
+    expect(payload.tags).toEqual(expect.arrayContaining([
+      { name: "valoria_email_type", value: "profile_reminder" },
+      { name: "report_token", value: REPORT_TOKEN },
+      { name: "identity_hash", value: IDENTITY_HASH },
+    ]));
   });
 
   test("generation path holds its report lock through email delivery", () => {
