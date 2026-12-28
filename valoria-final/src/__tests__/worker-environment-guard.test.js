@@ -64,6 +64,19 @@ describe('assessment Worker environment write guard', () => {
     expect(guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/system-status', { method: 'POST' }), config({ VALU_RUNTIME_ENV: 'preview' }))).toBeNull()
   })
 
+  test.each([
+    '/api/finalize-report',
+    '/api/send-email',
+    '/api/resend-confirmation',
+    '/api/send-profile-reminder',
+  ])('environment guard protects %s', (pathname) => {
+    const result = guard.blockedWrite(
+      new Request(`https://assessment.valoriainstitute.com${pathname}`, { method: 'POST' }),
+      config({ VALU_RUNTIME_ENV: 'preview' }),
+    )
+    expect(result.status).toBe(503)
+  })
+
   test('refusal body does not disclose database identifiers', () => {
     const result = guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/submit-assessment', { method: 'POST' }), config({ VALU_RUNTIME_ENV: 'preview' }))
     expect(JSON.stringify(result.body)).not.toContain(PROD)
