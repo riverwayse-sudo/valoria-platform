@@ -202,7 +202,7 @@ describe("report email delivery idempotency", () => {
     });
   });
 
-  test("profile reminder does not mark delivery when Brevo is unavailable", async () => {
+  test("profile reminder does not mark delivery when Resend is unavailable", async () => {
     delete process.env.RESEND_API_KEY;
     const calls = [];
     global.fetch = jest.fn(async (url, options = {}) => {
