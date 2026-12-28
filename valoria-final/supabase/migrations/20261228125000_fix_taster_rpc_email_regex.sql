@@ -35,8 +35,8 @@ BEGIN
 
     v_definition := pg_catalog.replace(v_definition, v_bad_pattern, v_good_pattern);
 
-    IF pg_catalog.position(v_bad_pattern IN v_definition) > 0
-       OR pg_catalog.position(v_good_pattern IN v_definition) = 0 THEN
+    IF pg_catalog.strpos(v_definition, v_bad_pattern) > 0
+       OR pg_catalog.strpos(v_definition, v_good_pattern) = 0 THEN
       RAISE EXCEPTION 'Email validation correction could not be verified for %', v_signature;
     END IF;
 
