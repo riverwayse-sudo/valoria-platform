@@ -44,9 +44,3 @@ BEGIN
   END LOOP;
 END;
 $migration$;
-
-COMMENT ON FUNCTION public.begin_valu_taster_signup(uuid,text,text,text,text,text,text,text,boolean,boolean,text,text,text)
-  IS 'Atomically creates or resumes a Taster registration; validates email domain separators using a literal-dot regex character class.';
-
-COMMENT ON FUNCTION public.submit_taster_with_identity_candidate(uuid,text,text,text,text,jsonb,jsonb,text,text,text,uuid)
-  IS 'Atomically persists a completed Taster snapshot and identity candidate; validates email domain separators using a literal-dot regex character class.';
