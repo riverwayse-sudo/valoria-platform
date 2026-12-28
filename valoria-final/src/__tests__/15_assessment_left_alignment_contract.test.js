@@ -173,4 +173,18 @@ describe("VALU assessment left-alignment contract", () => {
     expect(css).toContain("text-align: left !important;");
   });
 
+
+  test("account entry and form controls meet responsive touch-target minimums", () => {
+    const css = read("assessment.css");
+    const gate = read("VALUIndexV4GateNext.jsx");
+    expect(css).toContain("#root button:not(.valu-option)");
+    expect(css).toContain("min-height: 48px;");
+    expect(css).toContain("#root input:not([type=\"checkbox\"])");
+    expect(css).toContain(".valu-account-entry-primary");
+    expect(gate).toContain('className="valu-account-entry-primary"');
+    expect(gate).toMatch(/input:\{[^}]*minHeight:48/);
+    expect(css).toContain("@media (max-width: 640px)");
+  });
+
+
 });
