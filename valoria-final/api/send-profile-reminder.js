@@ -15,9 +15,16 @@ function send(res, status, data) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }
 async function parseBody(req) {
-  if (req?.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
-  if (Buffer.isBuffer(req?.body)) { try { return JSON.parse(req.body.toString('utf8')); } catch { return null; } }
-  if (typeof req?.body === 'string') { try { return JSON.parse(req.body); } catch { return null; } }
+  const body = req?.body;
+  const isBuffer = typeof Buffer !== 'undefined' && Buffer.isBuffer(body);
+  const isReadableStream = Boolean(body && typeof body.getReader === 'function');
+
+  // Node-style handlers may receive an already-parsed object. A Fetch Request
+  // exposes its unparsed body as a ReadableStream; do not mistake that stream
+  // for a JSON object or the handler will reject every valid Worker request.
+  if (body && typeof body === 'object' && !isBuffer && !isReadableStream) return body;
+  if (isBuffer) { try { return JSON.parse(body.toString('utf8')); } catch { return null; } }
+  if (typeof body === 'string') { try { return JSON.parse(body); } catch { return null; } }
   if (typeof req?.json === 'function') { try { return await req.json(); } catch { return null; } }
   return null;
 }
