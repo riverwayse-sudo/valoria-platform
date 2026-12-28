@@ -319,7 +319,10 @@ describe("Assessment integrity contracts", () => {
 
   test("submission cannot overwrite an existing identity assessment", () => {
     const source = readApi("submit-assessment.js");
-    expect(source).toContain("computeFingerprint");
+    expect(source).toContain("createAssessmentIdentityHash");
+    expect(source).toContain("randomBytes(32).toString('hex')");
+    expect(source).toContain("taster_id: `eq.${tasterId}`");
+    expect(source).not.toContain("identity_hash: `eq.${fingerprint}`");
     expect(source).not.toContain("resolution=merge-duplicates");
     expect(source).toContain("status === 409");
   });
