@@ -1,11 +1,20 @@
 'use strict'
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
-const GET_WRITE_PATHS = new Set([
-  '/api/process-readiness-queue',
-  '/api/sweep-unsent-reports',
-  '/api/assessment-progress',
+const WRITE_METHODS = new Map([
+  ['/api/taster-progress', new Set(['POST'])],
+  ['/api/taster-first-progress', new Set(['POST'])],
+  ['/api/submit-taster', new Set(['POST'])],
+  ['/api/assessment-progress', new Set(['GET', 'POST'])],
+  ['/api/submit-assessment', new Set(['POST'])],
+  ['/api/link-assessment-to-taster', new Set(['POST'])],
+  ['/api/generate-and-send-report', new Set(['POST'])],
+  ['/api/process-readiness-queue', new Set(['GET'])],
+  ['/api/sweep-unsent-reports', new Set(['POST'])],
 ])
+const GET_WRITE_PATHS = new Set(
+  [...WRITE_METHODS.entries()].filter(([, methods]) => methods.has('GET')).map(([path]) => path)
+)
 
 function value(env, key) {
   return env?.[key] ?? process.env[key]
@@ -59,7 +68,7 @@ export function decideWriteAllowed(env = {}) {
 export function blockedWrite(request, env = {}) {
   const method = String(request?.method || 'GET').toUpperCase()
   const pathname = new URL(request.url).pathname
-  const writes = MUTATING_METHODS.has(method) || (method === 'GET' && GET_WRITE_PATHS.has(pathname))
+  const writes = WRITE_METHODS.get(pathname)?.has(method) === true
   if (!writes) return null
 
   const decision = decideWriteAllowed(env)
