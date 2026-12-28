@@ -28,7 +28,7 @@ const API_HANDLERS = new Map([
   ["/api/send-email", { handler: sendEmail, nodeStyle: false }],
   ["/api/finalize-report", { handler: finalizeReport, nodeStyle: false }],
   ["/api/resend-confirmation", { handler: resendConfirmation, nodeStyle: false }],
-  ["/api/send-profile-reminder", { handler: sendProfileReminder, nodeStyle: false }],
+  ["/api/send-profile-reminder", { handler: sendProfileReminder, nodeStyle: true }],
   ["/api/process-readiness-queue", { handler: processReadinessQueue, nodeStyle: false }],
   ["/api/sweep-unsent-reports", { handler: sweepUnsentReports, nodeStyle: false }],
   ["/api/reconciliation-health", { handler: reconciliationHealth, nodeStyle: true }],
