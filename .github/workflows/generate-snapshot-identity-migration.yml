@@ -1,0 +1,42 @@
+name: Generate snapshot-scoped identity migration filename
+
+on:
+  push:
+    branches:
+      - audit/snapshot-scoped-identity-fingerprint
+    paths:
+      - .github/workflows/generate-snapshot-identity-migration.yml
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Discover CLI syntax and generate the migration file
+        working-directory: valoria-final
+        run: |
+          supabase --help
+          supabase migration --help
+          supabase migration new --help
+          supabase migration new drop_global_identity_hash_uniqueness
+          test -n "$(find supabase/migrations -maxdepth 1 -type f -name '*_drop_global_identity_hash_uniqueness.sql' -print -quit)"
+
+      - name: Commit the CLI-generated migration filename
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add valoria-final/supabase/migrations
+          git commit -m "Generate snapshot identity migration with Supabase CLI"
+          git push origin "${GITHUB_REF_NAME}"
