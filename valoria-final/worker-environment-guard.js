@@ -3,7 +3,8 @@
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const GET_WRITE_PATHS = new Set([
   '/api/process-readiness-queue',
-  '/api/sweep-unsent-reports',\n  '/api/assessment-progress',
+  '/api/sweep-unsent-reports',
+  '/api/assessment-progress',
 ])
 
 function value(env, key) {
