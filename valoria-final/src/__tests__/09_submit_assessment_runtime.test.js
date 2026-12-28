@@ -85,11 +85,11 @@ function makeRes() {
 }
 
 // Stub only the network boundary. `overrides` lets a test force one response.
-function stubFetch({ existingAssessment = null, insertRows = [{ identity_hash: "fp", report_token: "tok-123" }], insertStatus = 201, taster = null } = {}) {
+function stubFetch({ existingAssessment = null, insertRows = null, insertStatus = 201, taster = null } = {}) {
   const calls = [];
   global.fetch = jest.fn(async (url, options = {}) => {
     const method = options.method || "GET";
-    calls.push({ url: String(url), method });
+    calls.push({ url: String(url), method, body: method === "POST" ? JSON.parse(options.body || "{}") : null });
     const u = String(url);
     const ok = (json, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => json, text: async () => JSON.stringify(json) });
 
@@ -99,7 +99,7 @@ function stubFetch({ existingAssessment = null, insertRows = [{ identity_hash: "
       return ok([taster || { id: TASTER_ID, user_id: USER_ID, name: NAME, role: ROLE, completed_at: "2026-01-01T00:00:00Z" }]);
     }
     if (u.includes("/rest/v1/valu_assessments")) {
-      if (method === "POST") return ok(insertRows, insertStatus);
+      if (method === "POST") return ok(insertRows ?? [{ identity_hash: JSON.parse(options.body || "{}").identity_hash, report_token: "tok-123" }], insertStatus);
       return ok(existingAssessment ? [existingAssessment] : []);
     }
     throw new Error(`unexpected fetch: ${method} ${u}`);
@@ -133,6 +133,7 @@ describe("submit-assessment runtime", () => {
     // Before the fix this was a thrown ReferenceError instead of a response.
     expect(res.statusCode).toBe(200);
     expect(res.body.report_token).toBe("tok-123");
+    expect(res.body.identity_hash).toMatch(/^fp_[0-9a-f]{64}$/i);
     expect(typeof res.body.results.valuIndex).toBe("number");
     expect(res.body.alreadyCompleted).toBeUndefined();
   });
@@ -230,6 +231,7 @@ describe("submit-assessment runtime", () => {
       "33333333-3333-4333-8333-333333333333",
     ];
     const lookups = [];
+    const identityHashes = [];
     for (const tasterId of snapshots) {
       const calls = stubFetch({
         taster: { id: tasterId, user_id: USER_ID, name: NAME, role: ROLE, completed_at: "2026-01-01T00:00:00Z" },
@@ -237,6 +239,7 @@ describe("submit-assessment runtime", () => {
       const body = { ...validBody(questions), taster_id: tasterId, handoff_token: handoffToken(USER_ID, tasterId) };
       const res = await invoke(body);
       expect(res.statusCode).toBe(200);
+      identityHashes.push(res.body.identity_hash);
       const lookup = calls.find(call => call.method === "GET" && call.url.includes("/rest/v1/valu_assessments"));
       lookups.push(lookup.url);
     }
@@ -244,6 +247,8 @@ describe("submit-assessment runtime", () => {
     expect(lookups[0]).toContain(`taster_id=eq.${snapshots[0]}`);
     expect(lookups[1]).toContain(`taster_id=eq.${snapshots[1]}`);
     expect(lookups.every(url => !url.includes("identity_hash=eq."))).toBe(true);
+    expect(identityHashes.every(value => /^fp_[0-9a-f]{64}$/i.test(value))).toBe(true);
+    expect(identityHashes[0]).not.toBe(identityHashes[1]);
   });
 
   test("a handoff token for a different snapshot is refused", async () => {
@@ -310,7 +315,7 @@ describe("submit-assessment runtime", () => {
       const method = options.method || "GET";
       if (method === "GET" && u.includes("/rest/v1/valu_assessments")) {
         return { ok: true, status: 200, json: async () => [{
-          id: "winner", user_id: USER_ID, taster_id: TASTER_ID, total_score: 58,
+          id: "winner", user_id: USER_ID, taster_id: TASTER_ID, identity_hash: "fp_winner", total_score: 58,
           designation: "Proficient", cluster_scores: {}, skill_scores: {},
           completed_at: "2026-01-02T00:00:00Z", report_token: "tok-winner", assessment_version: CURRENT_VERSION,
         }], text: async () => "[]" };
