@@ -17,7 +17,13 @@
       "/assets/*"
     ]
   },
-  "vars": {\n    "VALU_RUNTIME_ENV": "production",\n    "VALU_EXPECTED_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",\n    "VALU_PRODUCTION_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",\n    "VALU_STAGING_SUPABASE_PROJECT_REF": "yccxgjdqworgcbircnvn"\n  },\n  "observability": {
+  "vars": {
+    "VALU_RUNTIME_ENV": "production",
+    "VALU_EXPECTED_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",
+    "VALU_PRODUCTION_SUPABASE_PROJECT_REF": "sbkgpisgkuhbalsxqkdr",
+    "VALU_STAGING_SUPABASE_PROJECT_REF": "yccxgjdqworgcbircnvn"
+  },
+  "observability": {
     "enabled": true,
     "headSamplingRate": 0.1,
     "redactQueryString": true,
