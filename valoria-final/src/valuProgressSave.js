@@ -29,7 +29,7 @@ export async function saveProgress(payload, { apiBase, fetchImpl = fetch } = {})
       if (res.ok) {
         const acknowledged = data?.ok === true
           && typeof data.resume_token === 'string'
-          && data.resume_token.length > 0
+          && data.resume_token.trim().length > 0
           && ['in_progress', 'completed'].includes(data.status);
         if (!acknowledged) {
           throw new Error(data?.error || 'The server did not confirm that your assessment progress was saved. Please retry.');
