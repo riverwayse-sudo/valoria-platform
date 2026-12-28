@@ -3,9 +3,7 @@ name: Generate snapshot-scoped identity migration filename
 on:
   push:
     branches:
-      - audit/snapshot-scoped-identity-fingerprint
-    paths:
-      - .github/workflows/generate-snapshot-identity-migration.yml
+      - 'audit/**'
 
 permissions:
   contents: write
