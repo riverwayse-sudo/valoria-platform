@@ -107,6 +107,7 @@ describe("report email delivery idempotency", () => {
     global.fetch = jest.fn(async (url, options = {}) => {
       const target = String(url);
       calls.push({ url: target, options });
+      if (target.includes("/rest/v1/valu_assessments?") && options.method === "PATCH") return jsonResponse(200, [{ id: "assessment-1" }]);
       if (target.includes("/rest/v1/valu_assessments?")) {
         return jsonResponse(200, [{
           email: "participant@example.com",
