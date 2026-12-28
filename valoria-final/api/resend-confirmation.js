@@ -86,18 +86,42 @@ export default async function handler(req) {
   } catch { /* Fall through to Supabase's own resend endpoint below. */ }
 
   let sent = false;
+  let resendOutcomeAmbiguous = false;
   if (genRes?.ok && actionLink && RESEND_API_KEY) {
     try {
-      const resendRes = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` }, body: JSON.stringify({ from: "Valoria Institute <hello@valoriainstitute.com>", to: String(row.email).trim().toLowerCase(), subject: "Welcome to Valoria Institute — confirm your email", text: `Welcome to Valoria Institute.\\n\\nWe’ve saved your VALU Index result. Confirm your email to secure your account and return to Valoria.\\n\\nConfirm your email: ${actionLink}\\n\\nIf you did not create this account, ignore this message.\\n\\nValoria Institute · Worth. Built.\\nhttps://valoriainstitute.com`, html: confirmationEmailHtml(row.name || "there", actionLink) }) });
+      const resendRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          "Idempotency-Key": `valoria-confirmation-${row.report_token}`,
+        },
+        body: JSON.stringify({
+          from: "Valoria Institute <hello@valoriainstitute.com>",
+          to: String(row.email).trim().toLowerCase(),
+          subject: "Welcome to Valoria Institute — confirm your email",
+          text: `Welcome to Valoria Institute.\\n\\nWe’ve saved your VALU Index result. Confirm your email to secure your account and return to Valoria.\\n\\nConfirm your email: ${actionLink}\\n\\nIf you did not create this account, ignore this message.\\n\\nValoria Institute · Worth. Built.\\nhttps://valoriainstitute.com`,
+          html: confirmationEmailHtml(row.name || "there", actionLink),
+          tags: [
+            { name: "valoria_email_type", value: "account_confirmation" },
+            { name: "report_token", value: row.report_token },
+            { name: "identity_hash", value: identityHash },
+          ],
+        }),
+      });
       sent = resendRes.ok;
-    } catch { sent = false; }
+    } catch {
+      // A network failure is ambiguous: Resend may have accepted the message.
+      // Do not fall back to a second provider send in that case.
+      resendOutcomeAmbiguous = true;
+    }
   }
 
   // If an existing unconfirmed Auth user cannot be issued a fresh admin signup
   // link, fall back to Supabase's supported resend endpoint with the same canonical
   // callback. That endpoint may use the configured Supabase template rather than
   // the custom Resend design, but restores a delivery path instead of a dead end.
-  if (!sent && SUPABASE_ANON_KEY) {
+  if (!sent && !resendOutcomeAmbiguous && SUPABASE_ANON_KEY) {
     try {
       const fallbackRes = await fetch(`${SUPABASE_URL}/auth/v1/resend`, {
         method: "POST",
