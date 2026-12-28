@@ -1,6 +1,5 @@
 'use strict'
 
-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const WRITE_METHODS = new Map([
   ['/api/taster-progress', new Set(['POST'])],
   ['/api/taster-first-progress', new Set(['POST'])],
