@@ -415,3 +415,27 @@ test("finalize-report sends through the Worker and verifies the sent marker", as
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("send-profile-reminder receives a parsed Node-style request body", async () => {
+  const env = makeEnv();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, options = {}) => {
+    calls.push({ url: String(input), method: options.method || "GET" });
+    return Response.json([]);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://assessment.example/api/send-profile-reminder", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-only-cron-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ identity_hash: "fp_test" }),
+    }), env);
+    assert.equal(response.status, 404);
+    assert.match(await response.text(), /No assessment\/email found/i);
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
