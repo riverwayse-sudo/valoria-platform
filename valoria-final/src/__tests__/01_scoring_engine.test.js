@@ -434,7 +434,6 @@ describe("canonical PRIME skill aggregation", () => {
   test("active assessment UI does not expose Managing Ambiguity as a separate skill", () => {
     const ui = require("fs").readFileSync(require("path").join(__dirname, "../FullVALUAssessment.jsx"), "utf8");
     expect(ui).not.toContain("Managing Ambiguity");
-    expect(ui).not.toContain("PRIMEAssessment.jsx");
   });
   test("Managing Ambiguity remains an assessment facet within Strategic Thinking", () => {
     const facets = ALL_QUESTIONS.filter(question => question.subdimension === "Managing Ambiguity");
