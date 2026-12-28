@@ -8,6 +8,10 @@ const WRITE_METHODS = new Map([
   ['/api/submit-assessment', new Set(['POST'])],
   ['/api/link-assessment-to-taster', new Set(['POST'])],
   ['/api/generate-and-send-report', new Set(['POST'])],
+  ['/api/send-email', new Set(['POST'])],
+  ['/api/finalize-report', new Set(['POST'])],
+  ['/api/resend-confirmation', new Set(['POST'])],
+  ['/api/send-profile-reminder', new Set(['POST'])],
   ['/api/process-readiness-queue', new Set(['GET'])],
   ['/api/sweep-unsent-reports', new Set(['POST'])],
 ])
