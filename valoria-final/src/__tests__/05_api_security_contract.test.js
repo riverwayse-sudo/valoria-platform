@@ -341,4 +341,14 @@ describe("Assessment integrity contracts", () => {
     expect(migration).toContain("decision = 'resolved_no_link'");
   });
 
+
+  test("reconciliation health separately counts completed reports awaiting email delivery", () => {
+    const source = readApi("reconciliation-health.js");
+    expect(source).toContain('["pending_report_emails", "completed assessments with saved reports awaiting email delivery"]');
+    expect(source).toContain('report_status: "eq.EMAIL_PENDING"');
+    expect(source).toContain('report_email_sent_at: "is.null"');
+    expect(source).toContain('Prefer: "count=exact"');
+    expect(source).toContain("pending_report_emails = await countPendingReportEmails()");
+  });
+
 });
