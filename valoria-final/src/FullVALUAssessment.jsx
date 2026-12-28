@@ -776,3 +776,5 @@ const S = {
   resultFooter:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:14,marginTop:26,paddingTop:18,borderTop:'1px solid rgba(247,244,238,.1)',fontSize:10,color:T.faint},
   dashboardLink:{color:T.dim,textDecoration:'none',fontSize:9,fontWeight:800,letterSpacing:'.12em'},
 };
+
+// Staging-only validation marker: full VALU save-confirmation UX acceptance.
