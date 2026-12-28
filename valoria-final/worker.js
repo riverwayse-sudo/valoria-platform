@@ -7,6 +7,10 @@ import assessmentProgress from "./api/assessment-progress.js";
 import submitAssessment from "./api/submit-assessment.js";
 import linkAssessmentToTaster from "./api/link-assessment-to-taster.js";
 import generateAndSendReport from "./api/generate-and-send-report.js";
+import sendEmail from "./api/send-email.js";
+import finalizeReport from "./api/finalize-report.js";
+import resendConfirmation from "./api/resend-confirmation.js";
+import sendProfileReminder from "./api/send-profile-reminder.js";
 import { GET as processReadinessQueue } from "./api/process-readiness-queue.js";
 import sweepUnsentReports from "./api/sweep-unsent-reports.js";
 import reconciliationHealth from "./api/reconciliation-health.js";
@@ -20,7 +24,11 @@ const API_HANDLERS = new Map([
   ["/api/assessment-progress", { handler: assessmentProgress, nodeStyle: false }],
   ["/api/submit-assessment", { handler: submitAssessment, nodeStyle: true }],
   ["/api/link-assessment-to-taster", { handler: linkAssessmentToTaster, nodeStyle: true }],
-  ["/api/generate-and-send-report", { handler: generateAndSendReport, nodeStyle: false }],
+  ["/api/generate-and-send-report", { handler: generateAndSendReport, nodeStyle: true }],
+  ["/api/send-email", { handler: sendEmail, nodeStyle: false }],
+  ["/api/finalize-report", { handler: finalizeReport, nodeStyle: false }],
+  ["/api/resend-confirmation", { handler: resendConfirmation, nodeStyle: false }],
+  ["/api/send-profile-reminder", { handler: sendProfileReminder, nodeStyle: false }],
   ["/api/process-readiness-queue", { handler: processReadinessQueue, nodeStyle: false }],
   ["/api/sweep-unsent-reports", { handler: sweepUnsentReports, nodeStyle: false }],
   ["/api/reconciliation-health", { handler: reconciliationHealth, nodeStyle: true }],
@@ -56,7 +64,7 @@ async function toNodeRequest(request) {
   return {
     method: request.method, headers, body,
     query: Object.fromEntries(url.searchParams.entries()),
-    url: url.pathname + url.search, originalUrl: url.pathname + url.search,
+    url: url.pathname + url.search, originalUrl: url.pathname + url.search, origin: url.origin,
     socket: { remoteAddress }, ip: remoteAddress,
   };
 }
