@@ -374,3 +374,44 @@ test("report generation sends through the same Cloudflare Worker origin", async 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("finalize-report sends through the Worker and verifies the sent marker", async () => {
+  const env = makeEnv();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, options = {}) => {
+    const url = String(input);
+    calls.push({ url, method: options.method || "GET", headers: options.headers || {} });
+    if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_finalize") && options.method === "PATCH") {
+      return Response.json([{ id: "assessment-finalize" }]);
+    }
+    if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_finalize")) {
+      return Response.json([{
+        email: "participant@example.com",
+        ai_report: "## YOUR SCORE: 58 points — DEVELOPING PROFESSIONAL",
+        report_email_sent_at: null,
+      }]);
+    }
+    if (url === "https://assessment.example/api/send-email") {
+      return Response.json({ success: true });
+    }
+    throw new Error("Unexpected request in finalize-report test: " + url);
+  };
+
+  try {
+    const response = await worker.fetch(new Request("https://assessment.example/api/finalize-report", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-only-cron-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ identity_hash: "fp_finalize" }),
+    }), env);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, sent: true });
+    const emailCall = calls.find(call => call.url.includes("/api/send-email"));
+    assert.equal(emailCall?.url, "https://assessment.example/api/send-email");
+    const marker = calls.find(call => call.method === "PATCH");
+    assert.equal(marker?.headers?.Prefer, "return=representation");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
