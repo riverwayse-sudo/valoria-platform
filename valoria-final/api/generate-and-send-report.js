@@ -150,8 +150,8 @@ Start directly with ## YOUR SCORE. No introduction before it.`;
   return data.content?.[0]?.text || null;
 }
 
-async function sendReportEmail(email, identityHash, reportText) {
-  const res = await fetchWithTimeout(`${getSiteOrigin()}/api/send-email`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${CRON_SECRET}` }, body: JSON.stringify({ email, identity_hash: identityHash, reportText }) });
+async function sendReportEmail(origin, email, identityHash, reportText) {
+  const res = await fetchWithTimeout(`${origin}/api/send-email`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${CRON_SECRET}` }, body: JSON.stringify({ email, identity_hash: identityHash, reportText }) });
   if (!res.ok) throw new Error("send-email failed");
 }
 
@@ -223,7 +223,8 @@ export default async function handler(req, res) {
       // turn a valid report into a failed generation just because email is absent.
       return res.status(200).json({ ok: true, reportReady: true, emailPending: true });
     }
-    await sendReportEmail(assessment.email.trim(), identity_hash, reportText);
+    const reportOrigin = typeof req.origin === "string" ? req.origin : getSiteOrigin();
+    await sendReportEmail(reportOrigin, assessment.email.trim(), identity_hash, reportText);
     await markEmailSent(identity_hash);
     return res.status(200).json({ ok: true, sent: true });
   } catch (err) {
