@@ -16,12 +16,10 @@ const handoffToken = 'synthetic-handoff-token-not-valid-outside-this-test';
 const resumeToken = 'synthetic-resume-token-not-valid-outside-this-test';
 const sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const saved = { answers: {}, timings: [], current_question: 0 };
-const calls = { verify: 0, restore: 0, save: 0, complete: 0, score: 0, link: 0, report: 0 };
+const calls = { exchange: 0, restore: 0, save: 0, complete: 0, score: 0, link: 0, report: 0 };
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
-await context.addInitScript(({ token, identity }) => {
-  sessionStorage.setItem('valu-handoff-session', JSON.stringify({ token, identity, savedAt: new Date().toISOString() }));
-}, { token: handoffToken, identity });
+
 const page = await context.newPage();
 const pageErrors = [];
 const consoleErrors = [];
@@ -55,10 +53,19 @@ await page.route('**/api/**', async route => {
     body: JSON.stringify(payload),
   });
 
-  if (url.pathname.endsWith('/api/submit-assessment') && body.action === 'verify-handoff') {
-    calls.verify += 1;
-    assert.equal(body.handoff_token, handoffToken);
-    return respond({ ok: true, identity });
+  if (url.pathname.endsWith('/api/submit-assessment') && body.action === 'exchange-dashboard-handoff') {
+    calls.exchange += 1;
+    assert.equal(body.handoff_code, handoffToken);
+    return respond({
+      ok: true,
+      session_token: handoffToken,
+      identity: {
+        taster_id: identity.taster_id,
+        name: identity.name,
+        role: identity.role,
+        experience: identity.experience,
+      },
+    });
   }
   if (url.pathname.endsWith('/api/assessment-progress') && body.action === 'restore') {
     calls.restore += 1;
@@ -116,7 +123,7 @@ await page.route('**/api/**', async route => {
 });
 
 try {
-  await page.goto(baseURL + '/?full=1', { waitUntil: 'domcontentloaded' });
+  await page.goto(baseURL + '/?full=1#handoff_code=' + encodeURIComponent(handoffToken), { waitUntil: 'domcontentloaded' });
   try {
     await page.getByRole('heading', { name: /Verifying your account/i }).waitFor({ state: 'visible', timeout: 10000 });
   } catch (error) {
@@ -133,7 +140,7 @@ try {
   }
   await page.getByRole('heading', { name: /Restoring your saved assessment/i }).waitFor({ state: 'visible' });
   await page.locator('.valu-option').first().waitFor({ state: 'visible', timeout: 15000 });
-  assert.equal(calls.verify, 1);
+  assert.equal(calls.exchange, 1, 'dashboard handoff code must be exchanged for an authenticated session');
   assert.equal(calls.restore, 1);
 
   // Save one response, require an explicit server acknowledgement, then reload.
