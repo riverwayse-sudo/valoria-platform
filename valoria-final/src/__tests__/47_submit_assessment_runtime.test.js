@@ -18,6 +18,7 @@ const TASTER_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const REPORT_TOKEN = "33333333-3333-4333-8333-333333333333";
 const CURRENT_VERSION = "FULL_VALU_V2_SEPARATE_TASTER";
+const CURRENT_VERSION = "FULL_VALU_V2_SEPARATE_TASTER";
 
 function handoffToken(sub, tasterId) {
   const now = Math.floor(Date.now() / 1000);
@@ -106,7 +107,7 @@ function installFetch({ existing = [], insert = {}, insertStatus = 201 } = {}) {
     }
     if (url.includes("/rest/v1/valu_assessments")) {
       if (options.method === "POST") {
-        return jsonResponse(insertStatus, insert.payload ?? [{ identity_hash: "abc", report_token: REPORT_TOKEN }]);
+        return jsonResponse(insertStatus, insert.payload ?? [{ identity_hash: JSON.parse(options.body || "{}").identity_hash, report_token: REPORT_TOKEN }]);
       }
       return jsonResponse(200, existing);
     }
@@ -254,7 +255,7 @@ describe("Full assessment submission runtime contract", () => {
 
   test("a repeat submission returns the original record and does not insert again", async () => {
     const calls = installFetch({
-      existing: [{ id: "a", user_id: USER_ID, taster_id: TASTER_ID, total_score: 71, designation: "Strategist", cluster_scores: {}, skill_scores: {}, assessment_version: CURRENT_VERSION, completed_at: "2026-10-25T09:00:00.000Z", report_token: REPORT_TOKEN }],
+      existing: [{ id: "a", user_id: USER_ID, taster_id: TASTER_ID, identity_hash: "fp_existing", total_score: 71, designation: "Strategist", cluster_scores: {}, skill_scores: {}, assessment_version: CURRENT_VERSION, completed_at: "2026-10-25T09:00:00.000Z", report_token: REPORT_TOKEN }],
     });
     const res = makeRes();
     await loadHandler()(makeReq(), res);
