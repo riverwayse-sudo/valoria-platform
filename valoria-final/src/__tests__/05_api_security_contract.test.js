@@ -351,4 +351,22 @@ describe("Assessment integrity contracts", () => {
     expect(source).toContain("pending_report_emails = await countPendingReportEmails()");
   });
 
+
+  test("refreshing saved but incomplete Full VALU progress never submits or generates a result", () => {
+    const component = fs.readFileSync(path.join(__dirname, "../FullVALUAssessment.jsx"), "utf8");
+    const progressApi = readApi("assessment-progress.js");
+    const chooseStart = component.indexOf("async function choose(");
+    const submitStart = component.indexOf("async function submitAssessment()", chooseStart);
+    expect(chooseStart).toBeGreaterThan(-1);
+    expect(submitStart).toBeGreaterThan(chooseStart);
+    const answerFlow = component.slice(chooseStart, submitStart);
+    expect(answerFlow).toContain("await persistCheckpoint(nextAnswers, nextTimings");
+    expect(answerFlow).not.toContain("submitAssessment");
+    expect(answerFlow).not.toContain("action:'complete'");
+    expect(component).toContain("onClick={submitAssessment}");
+    expect(component).toContain("if (data.completed_assessment)");
+    expect(progressApi).toContain('completed_at: "not.is.null"');
+    expect(progressApi).toContain('status: action === "complete" ? "completed" : "in_progress"');
+  });
+
 });
