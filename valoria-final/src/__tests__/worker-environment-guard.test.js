@@ -53,12 +53,13 @@ describe('assessment Worker environment write guard', () => {
     expect(guard.decideWriteAllowed({ ...local, VALU_ALLOW_LOCAL_PRIVILEGED_WRITES: 'false' }).allowed).toBe(false)
   })
 
-  test('guards POST writes and scheduled GET writers but leaves read-only GETs alone', () => {
+  test('guards declared write methods and scheduled GET writers but leaves read-only methods alone', () => {
     const post = guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/submit-assessment', { method: 'POST' }), config({ VALU_RUNTIME_ENV: 'preview' }))
     expect(post.status).toBe(503)
     const cron = guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/process-readiness-queue'), config({ VALU_RUNTIME_ENV: 'preview' }))
     expect(cron.status).toBe(503)
     expect(guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/system-status'), config({ VALU_RUNTIME_ENV: 'preview' }))).toBeNull()
+    expect(guard.blockedWrite(new Request('https://assessment.valoriainstitute.com/api/system-status', { method: 'POST' }), config({ VALU_RUNTIME_ENV: 'preview' }))).toBeNull()
   })
 
   test('refusal body does not disclose database identifiers', () => {
