@@ -6,6 +6,13 @@ const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const CRON_SECRET = process.env.CRON_SECRET;
 
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
 function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -32,25 +39,25 @@ async function getStoredAssessment(identityHash) {
 }
 
 export default async function handler(req) {
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!CRON_SECRET || req.headers.get("authorization") !== `Bearer ${CRON_SECRET}`) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
+    return json({ error: "Unauthorized" }, 401);
   }
 
   let payload;
   try { payload = await req.json(); } catch {
-    return new Response(JSON.stringify({ error: "Invalid request body" }), { status: 400 });
+    return json({ error: "Invalid request body" }, 400);
   }
 
   const { email, reportText, identity_hash } = payload;
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!email || !emailRe.test(email)) return new Response(JSON.stringify({ error: "A valid email is required" }), { status: 400 });
+  if (!email || !emailRe.test(email)) return json({ error: "A valid email is required" }, 400);
 
   const stored = await getStoredAssessment(identity_hash);
-  if (!stored) return new Response(JSON.stringify({ error: "No completed assessment found for this request." }), { status: 403 });
-  if (stored.report_email_sent_at || stored.report_status === 'SENT') return new Response(JSON.stringify({ success: true, already_sent: true }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  if (typeof stored.report_token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.report_token)) return new Response(JSON.stringify({ error: "A report delivery reference is unavailable." }), { status: 409 });
-  if (!process.env.RESEND_API_KEY) return new Response(JSON.stringify({ error: "Email service is unavailable." }), { status: 503 });
+  if (!stored) return json({ error: "No completed assessment found for this request." }, 403);
+  if (stored.report_email_sent_at || stored.report_status === 'SENT') return json({ success: true, already_sent: true });
+  if (typeof stored.report_token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.report_token)) return json({ error: "A report delivery reference is unavailable." }, 409);
+  if (!process.env.RESEND_API_KEY) return json({ error: "Email service is unavailable." }, 503);
   const designation = getCanonicalDesignation(stored.total_score);
   const idempotencyKey = `valoria-report-${stored.report_token}`;
 
