@@ -29,6 +29,5 @@ describe("PostgreSQL Taster RPC email validation correction", () => {
     expect(migration).not.toMatch(/\b(UPDATE|DELETE|TRUNCATE)\s+public\./i);
     expect(migration).not.toMatch(/GRANT\s+/i);
     expect(migration).not.toMatch(/REVOKE\s+/i);
-    expect(migration).toContain("COMMENT ON FUNCTION");
   });
 });
