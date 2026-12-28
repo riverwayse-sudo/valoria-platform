@@ -28,14 +28,18 @@ function headers() {
 
 async function patchReport(identityHash, patch) {
   const response = await fetchWithTimeout(
-    `${SUPABASE_URL}/rest/v1/valu_assessments?identity_hash=eq.${encodeURIComponent(identityHash)}`,
+    `${SUPABASE_URL}/rest/v1/valu_assessments?identity_hash=eq.${encodeURIComponent(identityHash)}&select=id`,
     {
       method: "PATCH",
-      headers: { ...headers(), "Content-Type": "application/json", Prefer: "return=minimal" },
+      headers: { ...headers(), "Content-Type": "application/json", Prefer: "return=representation" },
       body: JSON.stringify(patch),
     },
   );
-  return response.ok;
+  if (!response.ok) return false;
+  const rows = await response.json().catch(() => null);
+  // A successful HTTP status is not enough: exactly one canonical assessment
+  // must acknowledge the state transition before report delivery is complete.
+  return Array.isArray(rows) && rows.length === 1 && Boolean(rows[0]?.id);
 }
 
 async function claimReport(identityHash) {
