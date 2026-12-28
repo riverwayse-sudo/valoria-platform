@@ -98,6 +98,33 @@ describe('Full VALU save acknowledgement behaviour', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+
+  test.each([408, 425, 429])('retries transient HTTP %s before accepting the save', async status => {
+    const fetchImpl = jest.fn()
+      .mockResolvedValueOnce(response(status, { error: 'temporary throttling' }))
+      .mockResolvedValueOnce(response(200, {
+        ok: true,
+        status: 'in_progress',
+        resume_token: 'server-issued-resume-token',
+      }));
+
+    await expect(saveProgress(payload, { ...options, fetchImpl })).resolves.toMatchObject({
+      resume_token: 'server-issued-resume-token',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  test('does not retry a malformed successful response', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(200, {
+      ok: true,
+      status: 'in_progress',
+      resume_token: '   ',
+    }));
+    await expect(saveProgress(payload, { ...options, fetchImpl })).rejects.toThrow(/did not confirm/i);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+
   test('stops after the bounded retry budget for repeated transient server failures', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(503, { error: 'temporary outage' }));
     await expect(saveProgress(payload, { ...options, fetchImpl })).rejects.toThrow(/temporary outage/i);
