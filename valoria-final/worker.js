@@ -10,7 +10,7 @@ import generateAndSendReport from "./api/generate-and-send-report.js";
 import { GET as processReadinessQueue } from "./api/process-readiness-queue.js";
 import sweepUnsentReports from "./api/sweep-unsent-reports.js";
 import reconciliationHealth from "./api/reconciliation-health.js";
-import systemStatus from "./api/system-status.js";
+import systemStatus from "./api/system-status.js";\nimport environmentGuard from "./worker-environment-guard.js";
 
 const API_HANDLERS = new Map([
   ["/api/taster-progress", { handler: tasterProgress, nodeStyle: true }],
