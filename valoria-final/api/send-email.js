@@ -28,7 +28,7 @@ function getCanonicalDesignation(score) {
 async function getStoredAssessment(identityHash) {
   if (!identityHash || !SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
   try {
-    const params = new URLSearchParams({ identity_hash: `eq.${identityHash}`, select: "total_score,designation,name,role,report_token,report_email_sent_at,report_status", limit: "1" });
+    const params = new URLSearchParams({ identity_hash: `eq.${identityHash}`, select: "total_score,designation,name,role,email,report_token,report_email_sent_at,report_status", limit: "1" });
     const res = await fetch(`${SUPABASE_URL}/rest/v1/valu_assessments?${params}`, {
       headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
     });
@@ -56,6 +56,13 @@ export default async function handler(req) {
   const stored = await getStoredAssessment(identity_hash);
   if (!stored) return json({ error: "No completed assessment found for this request." }, 403);
   if (stored.report_email_sent_at || stored.report_status === 'SENT') return json({ success: true, already_sent: true });
+  // The cron credential authorizes this internal route, but it must not be
+  // possible to redirect a participant report to a caller-supplied address.
+  const canonicalEmail = String(stored.email || "").trim().toLowerCase();
+  const requestedEmail = String(email || "").trim().toLowerCase();
+  if (!canonicalEmail || requestedEmail !== canonicalEmail) {
+    return json({ error: "Report recipient does not match the assessment record." }, 403);
+  }
   if (typeof stored.report_token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.report_token)) return json({ error: "A report delivery reference is unavailable." }, 409);
   if (!process.env.RESEND_API_KEY) return json({ error: "Email service is unavailable." }, 503);
   const designation = getCanonicalDesignation(stored.total_score);
