@@ -65,12 +65,12 @@ async function consumeRateLimit(ip) {
   return Array.isArray(result) ? result[0] : result;
 }
 
-async function findExistingAssessment(tasterId, fingerprint) {
+async function findExistingAssessment(tasterId) {
   const params = new URLSearchParams({
     taster_id: `eq.${tasterId}`,
     identity_hash: `eq.${fingerprint}`,
     assessment_version: `eq.${FULL_ASSESSMENT_VERSION}`,
-    select: 'id,user_id,taster_id,total_score,designation,cluster_scores,skill_scores,completed_at,report_token',
+    select: 'id,user_id,taster_id,identity_hash,assessment_version,total_score,designation,cluster_scores,skill_scores,completed_at,report_token',
     limit: '1',
   });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/valu_assessments?${params}`, {
@@ -491,10 +491,13 @@ export default async function handler(req, res) {
   };
 
   try {
-    const existing = await findExistingAssessment(tasterId, fingerprint);
+    const existing = await findExistingAssessment(tasterId);
     if (existing) {
       if (existing.user_id !== resolvedUserId || existing.taster_id !== tasterId || !existing.completed_at) {
-        return json(res, 409, { error: 'An assessment record exists for this identity but its ownership/link state needs manual review.' });
+        return json(res, 409, { error: 'A full assessment already exists for this Taster snapshot, but its ownership or completion state needs manual review.' });
+      }
+      if (existing.assessment_version !== FULL_ASSESSMENT_VERSION) {
+        return json(res, 409, { error: 'This Taster snapshot already has a full assessment under a different assessment version. Contact Valoria support before retrying.' });
       }
       return json(res, 200, { identity_hash: fingerprint, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
     }
@@ -517,14 +520,14 @@ export default async function handler(req, res) {
       console.error('submit-assessment: insert failed', insertRes.status, err);
       if (insertRes.status === 409) {
         try {
-          const existing = await findExistingAssessment(tasterId, fingerprint);
-          if (existing && existing.user_id === resolvedUserId && existing.taster_id === tasterId && existing.completed_at) {
+          const existing = await findExistingAssessment(tasterId);
+          if (existing && existing.user_id === resolvedUserId && existing.taster_id === tasterId && existing.completed_at && existing.assessment_version === FULL_ASSESSMENT_VERSION) {
             return json(res, 200, { identity_hash: fingerprint, report_token: existing.report_token, results: existingResults(existing), alreadyCompleted: true });
           }
         } catch (lookupError) {
           console.error('submit-assessment: duplicate recovery lookup failed', lookupError?.message || lookupError);
         }
-        return json(res, 409, { error: 'An assessment already exists for this identity but could not be safely resumed. Contact Valoria support.' });
+        return json(res, 409, { error: 'A full assessment already exists for this Taster snapshot but could not be safely resumed. Contact Valoria support.' });
       }
       return json(res, 502, { error: 'Could not save your result. Please try again.' });
     }
