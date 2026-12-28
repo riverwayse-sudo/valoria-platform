@@ -11,7 +11,7 @@ import { GET as processReadinessQueue } from "./api/process-readiness-queue.js";
 import sweepUnsentReports from "./api/sweep-unsent-reports.js";
 import reconciliationHealth from "./api/reconciliation-health.js";
 import systemStatus from "./api/system-status.js";
-import environmentGuard from "./worker-environment-guard.js";
+import { blockedWrite } from "./worker-environment-guard.js";
 
 const API_HANDLERS = new Map([
   ["/api/taster-progress", { handler: tasterProgress, nodeStyle: true }],
@@ -130,7 +130,7 @@ export default {
     if (route) {
       // Enforce runtime/database identity centrally before any privileged API
       // write. This covers every mutating method plus scheduled GET writers.
-      const refusal = environmentGuard.blockedWrite(request, env);
+      const refusal = blockedWrite(request, env);
       if (refusal) {
         console.error(JSON.stringify({
           event: "environment_write_blocked",
