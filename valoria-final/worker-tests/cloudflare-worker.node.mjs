@@ -270,7 +270,7 @@ test("report pipeline endpoints are registered in the Cloudflare Worker", async 
       method, headers, ...(body === undefined ? {} : { body }),
     }), env);
     assert.equal(response.status, expected[i], pathname);
-    assert.ok((response.headers.get("content-type") || "").includes("application/json") || response.status === 405, pathname);
+    if (response.status !== 405) assert.doesNotThrow(() => JSON.parse(await response.text()), pathname);
   }
   assert.deepEqual(env.seen, []);
 });
