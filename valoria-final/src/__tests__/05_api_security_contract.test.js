@@ -343,7 +343,7 @@ describe("Assessment integrity contracts", () => {
 
 
   test("reconciliation health separately counts completed reports awaiting email delivery", () => {
-    const source = read("api/reconciliation-health.js");
+    const source = readApi("reconciliation-health.js");
     expect(source).toContain('["pending_report_emails", "completed assessments with saved reports awaiting email delivery"]');
     expect(source).toContain('report_status: "eq.EMAIL_PENDING"');
     expect(source).toContain('report_email_sent_at: "is.null"');
