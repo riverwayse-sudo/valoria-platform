@@ -53,6 +53,21 @@ describe('Full VALU save acknowledgement behaviour', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  test('retries a fetch transport failure before accepting a durable acknowledgement', async () => {
+    const fetchImpl = jest.fn()
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(response(200, {
+        ok: true,
+        status: 'in_progress',
+        resume_token: 'server-issued-resume-token',
+      }));
+
+    await expect(saveProgress(payload, { ...options, fetchImpl })).resolves.toMatchObject({
+      resume_token: 'server-issued-resume-token',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   test('does not retry terminal validation or authorization failures', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(403, { error: 'Forbidden' }));
     await expect(saveProgress(payload, { ...options, fetchImpl })).rejects.toThrow('Forbidden');
