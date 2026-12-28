@@ -298,3 +298,77 @@ test("report pipeline writes are blocked in preview before dispatch", async () =
   }
   assert.deepEqual(env.seen, []);
 });
+
+
+test("report generation sends through the same Cloudflare Worker origin", async () => {
+  const env = makeEnv();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const reportText = [
+    "## YOUR SCORE: 58 points — DEVELOPING PROFESSIONAL",
+    "",
+    "## WHAT YOU ARE GOOD AT",
+    "You make sound decisions under pressure.",
+    "",
+    "## WHERE YOU ARE LOSING GROUND",
+    "You delay difficult conversations.",
+    "",
+    "## WHAT THIS COSTS YOU IN THE NEXT 12 MONTHS",
+    "The delay creates avoidable rework.",
+    "",
+    "## YOUR ONE ACTION FOR THIS WEEK",
+    "Address one overdue decision.",
+    "",
+    "## THE PROGRAMME YOU NEED RIGHT NOW",
+    "A focused development plan.",
+    "",
+    "## THE QUESTION TO SIT WITH",
+    "What are you avoiding?",
+  ].join("\n");
+  globalThis.fetch = async (input, options = {}) => {
+    const url = String(input);
+    calls.push({ url, method: options.method || "GET", body: options.body || null });
+    if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test")) {
+      return Response.json([{
+        identity_hash: "fp_test",
+        report_token: "11111111-2222-4333-8444-555555555555",
+        email: "participant@example.com",
+        total_score: 58,
+        designation: "Developing Professional",
+        cluster_scores: { P: 58 },
+        skill_scores: { Presence: 58 },
+        ai_report: reportText,
+        report_email_sent_at: null,
+        report_status: "READY",
+        report_attempts: 0,
+      }]);
+    }
+    if (url.includes("/rest/v1/rpc/claim_report_generation")) {
+      return Response.json([{ claimed: true, status: "GENERATING" }]);
+    }
+    if (url === "https://assessment.example/api/send-email") {
+      return Response.json({ success: true });
+    }
+    if (url.includes("/rest/v1/valu_assessments?identity_hash=eq.fp_test") && options.method === "PATCH") {
+      return new Response(null, { status: 204 });
+    }
+    throw new Error("Unexpected external request in report pipeline test: " + url);
+  };
+
+  try {
+    const response = await worker.fetch(new Request("https://assessment.example/api/generate-and-send-report", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-only-cron-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ identity_hash: "fp_test" }),
+    }), env);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, sent: true });
+    const emailCall = calls.find(call => call.url.includes("/api/send-email"));
+    assert.ok(emailCall, "report generator must call the email handler");
+    assert.equal(emailCall.url, "https://assessment.example/api/send-email");
+    assert.equal(emailCall.method, "POST");
+    assert.equal(calls.filter(call => call.method === "PATCH").length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
